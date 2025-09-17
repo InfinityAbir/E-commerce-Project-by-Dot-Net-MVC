@@ -1,0 +1,242 @@
+﻿@model Ecommerce.Models.User
+
+@{
+    ViewData["Title"] = "Edit Profile";
+}
+
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6">
+            <div class="card edit-card shadow border-0 animate-fade">
+                <div class="card-header bg-white text-center border-0 pb-0">
+                    <div class="profile-avatar mb-3 animate-pop">
+                        <i class="bi bi-person-circle"></i>
+                    </div>
+                    <h3 class="mb-1 fw-bold text-dark">Edit Profile</h3>
+                </div>
+                <div class="card-body">
+                    @if (TempData["Message"] != null)
+                    {
+                        <div class="alert alert-success text-center animate-fade">
+                            @TempData["Message"]
+                        </div>
+                    }
+
+                    <form asp-action="EditProfile" method="post" id="editForm">
+                        <div class="mb-3 animate-field">
+                            <label class="form-label fw-semibold">Name</label>
+                            <input asp-for="Name" class="form-control form-control-lg" />
+                            <span asp-validation-for="Name" class="text-danger"></span>
+                        </div>
+
+                        <div class="mb-3 animate-field">
+                            <label class="form-label fw-semibold">Email Address</label>
+                            <input asp-for="Email" class="form-control form-control-lg" />
+                            <span asp-validation-for="Email" class="text-danger"></span>
+                        </div>
+
+                        <div class="mb-3 animate-field">
+                            <label class="form-label fw-semibold">Phone</label>
+                            <input asp-for="Phone" class="form-control form-control-lg" placeholder="Enter phone number" />
+                            <span asp-validation-for="Phone" class="text-danger"></span>
+                        </div>
+
+                        <div class="mb-3 animate-field">
+                            <label class="form-label fw-semibold">Address</label>
+                            <textarea asp-for="Address" class="form-control form-control-lg" rows="3" placeholder="Enter address"></textarea>
+                            <span asp-validation-for="Address" class="text-danger"></span>
+                        </div>
+
+                        <div class="d-grid gap-3">
+                            <button type="submit" class="btn btn-gradient btn-lg animate-btn" id="saveBtn" disabled>
+                                <i class="bi bi-save me-2"></i> Save Changes
+                            </button>
+                            <a href="@Url.Action("Profile")" class="btn btn-outline-secondary btn-lg animate-btn">
+                                <i class="bi bi-x-circle me-2"></i> Cancel
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    /* Animations */
+    .animate-fade {
+        opacity: 0;
+        transform: translateY(20px);
+        animation: fadeInUp 0.6s ease forwards;
+    }
+
+    @@keyframes fadeInUp {
+        to
+
+    {
+        opacity: 1;
+        transform: translateY(0);
+    }
+
+    }
+
+    .animate-pop {
+        animation: popIn 0.6s ease forwards;
+    }
+
+    @@keyframes popIn {
+        0%
+
+    {
+        transform: scale(0.5);
+        opacity: 0;
+    }
+
+    100% {
+        transform: scale(1);
+        opacity: 1;
+    }
+
+    }
+
+    .animate-field {
+        opacity: 0;
+        transform: translateY(15px);
+        animation: fadeInField 0.7s ease forwards;
+    }
+
+        .animate-field:nth-of-type(1) {
+            animation-delay: 0.2s;
+        }
+
+        .animate-field:nth-of-type(2) {
+            animation-delay: 0.3s;
+        }
+
+        .animate-field:nth-of-type(3) {
+            animation-delay: 0.4s;
+        }
+
+        .animate-field:nth-of-type(4) {
+            animation-delay: 0.5s;
+        }
+
+    @@keyframes fadeInField {
+        to
+
+    {
+        opacity: 1;
+        transform: translateY(0);
+    }
+
+    }
+
+    .animate-btn {
+        opacity: 0;
+        transform: translateY(10px);
+        animation: fadeInBtns 0.8s ease forwards;
+    }
+
+        .animate-btn:nth-child(1) {
+            animation-delay: 0.7s;
+        }
+
+        .animate-btn:nth-child(2) {
+            animation-delay: 0.9s;
+        }
+
+    @@keyframes fadeInBtns {
+        to
+
+    {
+        opacity: 1;
+        transform: translateY(0);
+    }
+
+    }
+
+    /* Avatar */
+    .profile-avatar i {
+        font-size: 90px;
+        color: #0d6efd;
+        transition: transform 0.3s ease;
+    }
+
+        .profile-avatar i:hover {
+            transform: scale(1.1) rotate(5deg);
+        }
+
+    /* Card */
+    .edit-card {
+        border-radius: 20px;
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+
+        .edit-card:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 15px 30px rgba(0,0,0,0.1);
+        }
+
+    /* Inputs */
+    .form-control-lg {
+        border-radius: 12px;
+        transition: box-shadow 0.3s ease, transform 0.2s ease;
+    }
+
+        .form-control-lg:focus {
+            box-shadow: 0 0 10px rgba(13,110,253,0.3);
+            transform: scale(1.02);
+        }
+
+    /* Buttons */
+    .btn-lg {
+        border-radius: 12px;
+        font-weight: 600;
+        padding: 12px 0;
+        transition: all 0.3s ease;
+    }
+
+    .btn-gradient {
+        background: linear-gradient(135deg, #0d6efd, #6610f2);
+        color: #fff;
+        border: none;
+    }
+
+        .btn-gradient:hover {
+            background: linear-gradient(135deg, #6610f2, #0d6efd);
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+        }
+
+    .btn-outline-secondary:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 8px 20px rgba(108,117,125,0.3);
+    }
+</style>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const form = document.getElementById("editForm");
+            const saveBtn = document.getElementById("saveBtn");
+            const inputs = form.querySelectorAll("input, textarea");
+
+            const initialValues = Array.from(inputs).reduce((acc, input) => {
+                acc[input.name] = input.value;
+                return acc;
+            }, {});
+
+            function checkChanges() {
+                const hasChanged = Array.from(inputs).some(input => input.value !== initialValues[input.name]);
+                saveBtn.disabled = !hasChanged;
+            }
+
+            inputs.forEach(input => {
+                input.addEventListener("input", checkChanges);
+            });
+
+            checkChanges();
+        });
+    </script>
+}

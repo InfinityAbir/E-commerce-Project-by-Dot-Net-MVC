@@ -1,0 +1,235 @@
+﻿@model Ecommerce.Models.Order
+
+@{
+    ViewData["Title"] = "Order Tracking";
+    // Status → Display Name
+    var statusMap = new Dictionary<string, string>
+    {
+        { "Pending", "Order Placed" },
+        { "Processing", "Processed" },
+        { "Shipped", "Shipped" },
+        { "OutForDelivery", "Out for Delivery" },
+        { "Delivered", "Delivered" },
+        { "Cancelled", "Cancelled" }
+    };
+
+    // All steps
+    var statuses = new List<string> { "Order Placed", "Processed", "Shipped", "Out for Delivery", "Delivered", "Cancelled" };
+
+    // Status → Icons
+    var statusIcons = new Dictionary<string, string>
+    {
+        { "Order Placed", "<i class='bi bi-cart'></i>" },
+        { "Processed", "<i class='bi bi-gear'></i>" },
+        { "Shipped", "<i class='bi bi-truck'></i>" },
+        { "Out for Delivery", "<i class='bi bi-box-seam'></i>" },
+        { "Delivered", "<i class='bi bi-check-circle'></i>" },
+        { "Cancelled", "<i class='bi bi-x-circle'></i>" }
+    };
+
+    // Current step
+    string displayStatus = statusMap.ContainsKey(Model.Status) ? statusMap[Model.Status] : "Order Placed";
+    int currentIndex = statuses.IndexOf(displayStatus);
+
+    // Progress percentage (ignoring Cancelled step)
+    var progressPercent = displayStatus != "Cancelled"
+        ? (currentIndex * 100 / (statuses.Count - 2))
+        : 100;
+}
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+
+<div class="container my-5">
+    <div class="card shadow-lg border-0 rounded-4 p-4">
+        <h2 class="text-primary fw-bold mb-4"><i class="bi bi-truck"></i> Order Tracking</h2>
+
+        <!-- Order Summary -->
+        <div class="card p-3 shadow-sm mb-4 rounded-3 border-0">
+            <p><strong>Tracking Number:</strong> <span class="text-primary fw-bold">@Model.TrackingNumber</span></p>
+            <p><strong>Customer:</strong> @Model.CustomerName</p>
+            <p><strong>Order Date:</strong> @Model.OrderDate.ToString("dd MMM yyyy, hh:mm tt")</p>
+            <p>
+                <strong>Status:</strong>
+                <span class="badge bg-@(displayStatus == "Cancelled" ? "danger" : (displayStatus == "Delivered" ? "success" : "info")) fs-6 px-3 py-2">
+                    @displayStatus
+                </span>
+            </p>
+        </div>
+
+        <!-- Delivery Progress -->
+        <div class="mt-4">
+            <h5 class="fw-semibold text-secondary mb-3">Delivery Progress</h5>
+            <div class="progress-tracker mt-4 position-relative">
+
+                <!-- Progress line -->
+                <div class="progress-line">
+                    <div id="progressFill"
+                         class="progress-fill @(displayStatus == "Cancelled" ? "bg-danger" : "")"
+                         data-progress="@progressPercent"></div>
+                </div>
+
+                <!-- Steps -->
+                <div class="d-flex justify-content-between text-center">
+                    @for (int i = 0; i < statuses.Count; i++)
+                    {
+                        var isCancelled = (statuses[i] == "Cancelled");
+                        var isCompleted = (!isCancelled && i <= currentIndex && displayStatus != "Cancelled");
+                        var isActive = (i == currentIndex);
+
+                        <div class="progress-step flex-fill">
+                            <div class="circle
+                                                @(isCancelled ? "cancelled" : "")
+                                                @(isCompleted ? "completed" : "")
+                                                @(isActive ? "active" : "")"
+                                 data-bs-toggle="tooltip"
+                                 title="@statuses[i]">
+                                @Html.Raw(statusIcons[statuses[i]])
+                            </div>
+                            <small class="d-block mt-2 fw-semibold text-muted">@statuses[i]</small>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- Order Items -->
+        <h3 class="mt-5 text-dark fw-bold">Order Items</h3>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mt-3 shadow-sm rounded-3 overflow-hidden">
+                <thead class="table-primary text-center">
+                    <tr>
+                        <th>Product</th>
+                        <th>Description</th>
+                        <th>Qty</th>
+                        <th>Price</th>
+                        <th>Total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model.OrderItems)
+                    {
+                        <tr>
+                            <td>
+                                <div class="d-flex align-items-center">
+                                    <img src="@item.Product?.ImagePath" alt="@item.ProductName"
+                                         class="img-thumbnail me-2"
+                                         style="width:60px; height:60px; object-fit:cover;" />
+                                    <span class="fw-semibold">@item.ProductName</span>
+                                </div>
+                            </td>
+                            <td class="text-muted">@item.Product?.Description</td>
+                            <td class="text-center fw-semibold">@item.Quantity</td>
+                            <td class="fw-semibold">৳@item.Price.ToString("N0")</td>
+                            <td class="fw-bold text-success">৳@(item.Price* item.Quantity)</td>
+                        </tr>
+                    }
+                </tbody>
+                <tfoot class="fw-bold">
+                    <tr>
+                        <td colspan="4" class="text-end">Subtotal</td>
+                        <td>৳@(Model.TotalAmount - Model.DeliveryCharge)</td>
+                    </tr>
+                    <tr>
+                        <td colspan="4" class="text-end">Delivery Charge</td>
+                        <td>৳@Model.DeliveryCharge.ToString("N0")</td>
+                    </tr>
+                    <tr class="table-success">
+                        <td colspan="4" class="text-end text-success">Grand Total</td>
+                        <td class="text-success">৳@Model.TotalAmount.ToString("N0")</td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+</div>
+
+<style>
+    /* Progress Tracker */
+    .progress-tracker {
+        position: relative;
+        margin-top: 2rem;
+    }
+
+    .progress-line {
+        position: absolute;
+        top: 25px;
+        left: 0;
+        width: 100%;
+        height: 6px;
+        background: #e0e0e0;
+        border-radius: 3px;
+        z-index: 1;
+    }
+
+    .progress-fill {
+        height: 6px;
+        border-radius: 3px;
+        width: 0;
+        transition: width 1.5s ease-in-out;
+        background: linear-gradient(90deg, #007bff, #00c6ff);
+    }
+
+    .progress-step {
+        position: relative;
+        z-index: 2;
+    }
+
+    .circle {
+        width: 55px;
+        height: 55px;
+        border-radius: 50%;
+        background: #e0e0e0;
+        color: #555;
+        font-size: 1.5rem;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        transition: all 0.4s ease;
+        margin: 0 auto;
+    }
+
+        .circle.completed {
+            background: linear-gradient(135deg, #28a745, #34d058);
+            color: #fff;
+        }
+
+        .circle.active {
+            background: linear-gradient(135deg, #007bff, #00c6ff);
+            color: #fff;
+            box-shadow: 0 0 15px rgba(0,123,255,0.6);
+        }
+
+        .circle.cancelled {
+            background: #dc3545;
+            color: #fff;
+            box-shadow: 0 0 15px rgba(220,53,69,0.7);
+        }
+
+    /* Table Styling */
+    .table thead {
+        font-size: 1rem;
+    }
+
+    .table tbody tr:hover {
+        background-color: #f8f9fa;
+        transform: scale(1.01);
+        transition: all 0.2s;
+    }
+</style>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        // enable bootstrap tooltips
+        var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'))
+        var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+            return new bootstrap.Tooltip(tooltipTriggerEl)
+        })
+
+        // Animate progress bar
+        const progressFill = document.getElementById("progressFill");
+        const target = progressFill.getAttribute("data-progress");
+        setTimeout(() => {
+            progressFill.style.width = target + "%";
+        }, 300);
+    });
+</script>

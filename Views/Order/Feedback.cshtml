@@ -1,0 +1,74 @@
+﻿@model Ecommerce.Models.Feedback
+@{
+    ViewData["Title"] = "Order Feedback";
+}
+
+<div class="container my-5">
+    <h2 class="mb-4 text-center text-primary">Give Feedback</h2>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success text-center">@TempData["Success"]</div>
+    }
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger text-center">@TempData["Error"]</div>
+    }
+
+    @* Debug validation errors *@
+    @if (ViewBag.Errors != null)
+    {
+        <div class="alert alert-danger">
+            <ul>
+                @foreach (var e in ViewBag.Errors)
+                {
+                    <li>@e.Field : @e.Error</li>
+                }
+            </ul>
+        </div>
+    }
+
+    <form asp-action="Feedback" method="post">
+        @Html.AntiForgeryToken()
+
+        <input type="hidden" asp-for="OrderId" />
+
+
+        <div class="mb-3">
+            <label asp-for="CustomerName" class="form-label">Name</label>
+            <input asp-for="CustomerName" class="form-control" readonly />
+            <span asp-validation-for="CustomerName" class="text-danger"></span>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="CustomerEmail" class="form-label">Email</label>
+            <input asp-for="CustomerEmail" class="form-control" readonly />
+            <span asp-validation-for="CustomerEmail" class="text-danger"></span>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="Message" class="form-label">Feedback</label>
+            <textarea asp-for="Message" class="form-control" placeholder="Write your feedback..." required></textarea>
+            <span asp-validation-for="Message" class="text-danger"></span>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="Rating" class="form-label">Rating</label>
+            <select asp-for="Rating" class="form-select" required>
+                <option value="5">⭐⭐⭐⭐⭐</option>
+                <option value="4">⭐⭐⭐⭐</option>
+                <option value="3">⭐⭐⭐</option>
+                <option value="2">⭐⭐</option>
+                <option value="1">⭐</option>
+            </select>
+            <span asp-validation-for="Rating" class="text-danger"></span>
+        </div>
+
+        <button type="submit" class="btn btn-success w-100">Submit Feedback</button>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

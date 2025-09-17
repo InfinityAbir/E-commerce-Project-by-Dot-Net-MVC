@@ -1,0 +1,145 @@
+﻿@model Ecommerce.Models.User
+
+@{
+    ViewData["Title"] = "My Profile";
+}
+
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6">
+            <div class="card profile-card shadow border-0 animate-fade">
+                <div class="card-header bg-white text-center border-0 pb-0">
+                    <div class="profile-avatar mb-3 animate-pop">
+                        <i class="bi bi-person-circle"></i>
+                    </div>
+                    <h3 class="mb-1 fw-bold text-dark">@Model.Name</h3>
+                    <p class="text-muted mb-1">@Model.Email</p>
+                    <p class="text-muted mb-1"><i class="bi bi-telephone me-1"></i> @Model.Phone</p>
+                    <p class="text-muted"><i class="bi bi-geo-alt me-1"></i> @Model.Address</p>
+                </div>
+                <div class="card-body text-center">
+                    <div class="d-grid gap-3">
+                        <a href="@Url.Action("EditProfile")" class="btn btn-gradient btn-lg animate-btn">
+                            <i class="bi bi-pencil-square me-2"></i> Edit Profile
+                        </a>
+                        <a href="@Url.Action("ChangePassword")" class="btn btn-outline-warning btn-lg animate-btn">
+                            <i class="bi bi-lock me-2"></i> Change Password
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    /* Card Animation */
+    .animate-fade {
+        opacity: 0;
+        transform: translateY(20px);
+        animation: fadeInUp 0.6s ease forwards;
+    }
+
+    @@keyframes fadeInUp {
+        to
+
+    {
+        opacity: 1;
+        transform: translateY(0);
+    }
+
+    }
+
+    /* Avatar Animation */
+    .animate-pop {
+        animation: popIn 0.6s ease forwards;
+    }
+
+    @@keyframes popIn {
+        0%
+
+    {
+        transform: scale(0.5);
+        opacity: 0;
+    }
+
+    100% {
+        transform: scale(1);
+        opacity: 1;
+    }
+
+    }
+
+    /* Avatar */
+    .profile-avatar i {
+        font-size: 90px;
+        color: #0d6efd;
+        transition: transform 0.3s ease;
+    }
+
+        .profile-avatar i:hover {
+            transform: scale(1.1) rotate(5deg);
+        }
+
+    /* Card */
+    .profile-card {
+        border-radius: 20px;
+        overflow: hidden;
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+
+        .profile-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+        }
+
+    /* Buttons */
+    .btn-lg {
+        border-radius: 12px;
+        font-weight: 600;
+        padding: 12px 0;
+        transition: all 0.3s ease;
+    }
+
+    .btn-gradient {
+        background: linear-gradient(135deg, #0d6efd, #6610f2);
+        color: #fff;
+        border: none;
+    }
+
+        .btn-gradient:hover {
+            background: linear-gradient(135deg, #6610f2, #0d6efd);
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+        }
+
+    .btn-outline-warning:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 8px 20px rgba(255,193,7,0.3);
+    }
+
+    /* Button Animation */
+    .animate-btn {
+        opacity: 0;
+        transform: translateY(10px);
+        animation: fadeInBtns 0.8s ease forwards;
+    }
+
+        .animate-btn:nth-child(1) {
+            animation-delay: 0.4s;
+        }
+
+        .animate-btn:nth-child(2) {
+            animation-delay: 0.6s;
+        }
+
+    @@keyframes fadeInBtns {
+        to
+
+    {
+        opacity: 1;
+        transform: translateY(0);
+    }
+
+    }
+</style>

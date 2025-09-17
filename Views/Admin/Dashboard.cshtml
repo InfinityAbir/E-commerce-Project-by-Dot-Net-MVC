@@ -1,0 +1,219 @@
+﻿@{
+    ViewData["Title"] = "Admin Dashboard";
+}
+
+<h2 class="mb-4">📊 Dashboard</h2>
+
+<!-- Dynamic Summary Cards for Order Status -->
+<div class="row mb-4">
+    @for (int i = 0; i < ViewBag.OrderStatuses.Count; i++)
+    {
+        var status = ViewBag.OrderStatuses[i];
+        var count = ViewBag.OrderStatusCounts[i];
+        var color = status switch
+        {
+            "Delivered" => "success",
+            "Pending" => "warning",
+            "Processing" => "info",
+            "Cancelled" => "danger",
+            "Shipped" => "primary",
+            "Out for Delivery" => "secondary",
+            _ => "dark"
+        };
+        <div class="col-6 col-md-3 mb-3">
+            <div class="card text-center shadow-sm p-3 h-100 border-0">
+                <div class="card-body">
+                    <h6 class="card-title text-muted">@status</h6>
+                    <h3 class="text-@color fw-bold">@count</h3>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+<!-- Additional Summary Cards -->
+<div class="row mb-4">
+    <div class="col-6 col-md-3 mb-3">
+        <div class="card text-center shadow-sm p-3 h-100 border-0">
+            <div class="card-body">
+                <h6 class="card-title text-muted">Total Revenue</h6>
+                <h3 class="text-success fw-bold">৳@ViewBag.TotalRevenue</h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3 mb-3">
+        <div class="card text-center shadow-sm p-3 h-100 border-0">
+            <div class="card-body">
+                <h6 class="card-title text-muted">Total Customers</h6>
+                <h3 class="text-primary fw-bold">@ViewBag.TotalCustomers</h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3 mb-3">
+        <div class="card text-center shadow-sm p-3 h-100 border-0">
+            <div class="card-body">
+                <h6 class="card-title text-muted">Low Stock Products (&lt;5)</h6>
+                <h3 class="text-danger fw-bold">@ViewBag.LowStockCount</h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3 mb-3">
+        <div class="card text-center shadow-sm p-3 h-100 border-0">
+            <div class="card-body">
+                <h6 class="card-title text-muted">Out of Stock Products</h6>
+                <h3 class="text-danger fw-bold">@ViewBag.OutOfStockCount</h3>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Orders Pie Chart + Low Stock Products -->
+<div class="row mb-4">
+    <div class="col-lg-6 mb-3">
+        <div class="card shadow-sm p-3 h-100">
+            <h6 class="card-title text-center mb-3">Order Status Distribution</h6>
+            <canvas id="ordersChart"></canvas>
+        </div>
+    </div>
+    <div class="col-lg-6 mb-3">
+        <div class="card shadow-sm p-3 h-100">
+            <h6 class="card-title">⚠️ Low Stock Products (@ViewBag.LowStockCount)</h6>
+            <ul class="list-group list-group-flush">
+                @foreach (var p in ViewBag.LowStockProducts)
+                {
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        @p.Name
+                        <span class="badge bg-danger">@p.Quantity left</span>
+                    </li>
+                }
+            </ul>
+        </div>
+    </div>
+</div>
+
+<!-- Monthly Sales Chart -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card shadow-sm p-3 h-100">
+            <h6 class="card-title text-center mb-3">💰 Monthly Sales Revenue</h6>
+            <canvas id="salesChart"></canvas>
+        </div>
+    </div>
+</div>
+
+<!-- Top Selling Products Chart -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card shadow-sm p-3 h-100">
+            <h6 class="card-title text-center mb-3">🏆 Top Selling Products (by Quantity)</h6>
+            <canvas id="topProductsChart"></canvas>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Orders Table with Status Colors -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card shadow-sm p-3 h-100">
+            <h6 class="card-title mb-3">📦 Recent Orders</h6>
+            <table class="table table-sm table-bordered">
+                <thead>
+                    <tr>
+                        <th>Order ID</th>
+                        <th>Customer</th>
+                        <th>Total</th>
+                        <th>Status</th>
+                        <th>Date</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var order in ViewBag.RecentOrders)
+                    {
+                        var rowClass = order.Status switch
+                        {
+                            "Delivered" => "table-success",
+                            "Pending" => "table-warning",
+                            "Processing" => "table-info",
+                            "Cancelled" => "table-danger",
+                            "Shipped" => "table-primary",
+                            "Out for Delivery" => "table-secondary",
+                            _ => ""
+                        };
+                        <tr class="@rowClass">
+                            <td>@order.OrderId</td>
+                            <td>@order.CustomerName</td>
+                            <td>৳@order.TotalAmount</td>
+                            <td>@order.Status</td>
+                            <td>@order.OrderDate.ToShortDateString()</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    // Orders Pie Chart
+    new Chart(document.getElementById('ordersChart').getContext('2d'), {
+        type: 'doughnut',
+        data: {
+            labels: @Html.Raw(Newtonsoft.Json.JsonConvert.SerializeObject(ViewBag.OrderStatuses)),
+            datasets: [{
+                data: @Html.Raw(Newtonsoft.Json.JsonConvert.SerializeObject(ViewBag.OrderStatusCounts)),
+                backgroundColor: ['#28a745', '#ffc107', '#17a2b8', '#dc3545', '#007bff', '#6c757d']
+            }]
+        },
+        options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+    });
+
+    // Monthly Sales Line Chart
+    new Chart(document.getElementById('salesChart').getContext('2d'), {
+        type: 'line',
+        data: {
+            labels: @Html.Raw(Newtonsoft.Json.JsonConvert.SerializeObject(ViewBag.MonthLabels)),
+            datasets: [{
+                label: 'Revenue',
+                data: @Html.Raw(Newtonsoft.Json.JsonConvert.SerializeObject(ViewBag.MonthSales)),
+                fill: true,
+                borderColor: '#007bff',
+                backgroundColor: 'rgba(0, 123, 255, 0.2)',
+                tension: 0.3,
+                borderWidth: 2,
+                pointBackgroundColor: '#007bff',
+                pointRadius: 5
+            }]
+        },
+        options: { responsive: true, plugins: { legend: { position: 'bottom' } }, scales: { y: { beginAtZero: true } } }
+    });
+
+    // Top Selling Products Bar Chart
+    new Chart(document.getElementById('topProductsChart').getContext('2d'), {
+        type: 'bar',
+        data: {
+            labels: @Html.Raw(Newtonsoft.Json.JsonConvert.SerializeObject(ViewBag.TopProductNames)),
+            datasets: [{
+                label: 'Quantity Sold',
+                data: @Html.Raw(Newtonsoft.Json.JsonConvert.SerializeObject(ViewBag.TopProductQty)),
+                backgroundColor: '#fd7e14'
+            }]
+        },
+        options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+    });
+</script>
+
+<style>
+    .card h3 {
+        font-size: 1.75rem;
+    }
+
+    .card-title {
+        font-weight: 500;
+    }
+
+    .list-group-item {
+        font-size: 0.95rem;
+    }
+</style>

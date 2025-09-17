@@ -1,0 +1,148 @@
+﻿@model Ecommerce.Models.ViewModels.Account.RegisterViewModel
+@{
+    Layout = null;
+    ViewData["Title"] = "Register - Ma Mamata Store";
+}
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+
+<style>
+    body {
+        background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);
+        font-family: Arial, sans-serif;
+        height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        margin: 0;
+    }
+
+    .register-card {
+        background: #fff;
+        border-radius: 15px;
+        padding: 40px 30px;
+        box-shadow: 0 12px 25px rgba(0,0,0,0.25);
+        width: 100%;
+        max-width: 420px;
+        transition: transform 0.3s ease;
+    }
+
+        .register-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .register-card .card-header {
+            font-weight: bold;
+            font-size: 1.6rem;
+            text-align: center;
+            margin-bottom: 25px;
+            color: #ff4b2b;
+        }
+
+    .form-control:focus {
+        border-color: #ff4b2b;
+        box-shadow: 0 0 0 0.2rem rgba(255, 75, 43, 0.25);
+    }
+
+    .btn-register {
+        background-color: #ff4b2b;
+        color: #fff;
+        font-weight: bold;
+        transition: 0.3s;
+    }
+
+        .btn-register:hover {
+            background-color: #e03e1b;
+        }
+
+    a {
+        color: #ff4b2b;
+        text-decoration: none;
+    }
+
+        a:hover {
+            text-decoration: underline;
+        }
+
+    .footer-text {
+        text-align: center;
+        margin-top: 20px;
+        font-size: 0.9rem;
+        color: #6c757d;
+    }
+
+    .alert {
+        border-radius: 8px;
+        padding: 10px 15px;
+        font-size: 0.95rem;
+    }
+</style>
+
+<div class="register-card">
+    <div class="card-header">
+        <i class="bi bi-person-plus me-2"></i> Create Your Account
+    </div>
+
+    @if (ViewBag.Error != null)
+    {
+        <div class="alert alert-danger text-center">@ViewBag.Error</div>
+    }
+    @if (ViewBag.Message != null)
+    {
+        <div class="alert alert-success text-center">@ViewBag.Message</div>
+    }
+
+    <form asp-action="Register" method="post">
+        <div class="mb-3">
+            <label asp-for="Name" class="form-label">Full Name</label>
+            <input asp-for="Name" class="form-control" placeholder="Enter your full name" required />
+            <span asp-validation-for="Name" class="text-danger"></span>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="Email" class="form-label">Email</label>
+            <input asp-for="Email" type="email" class="form-control" placeholder="Enter your email" required />
+            <span asp-validation-for="Email" class="text-danger"></span>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="Password" class="form-label">Password</label>
+            <input asp-for="Password" type="password" class="form-control" placeholder="Enter your password" required />
+            <span asp-validation-for="Password" class="text-danger"></span>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="Phone" class="form-label">Phone</label>
+            <input asp-for="Phone" type="text" class="form-control" placeholder="Enter your phone number" required />
+            <span asp-validation-for="Phone" class="text-danger"></span>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="Address" class="form-label">Address</label>
+            <input asp-for="Address" type="text" class="form-control" placeholder="Enter your address" required />
+            <span asp-validation-for="Address" class="text-danger"></span>
+        </div>
+
+        <!-- Hidden input to set default role -->
+        <input type="hidden" asp-for="Role" value="Customer" />
+
+        <button type="submit" class="btn btn-register w-100">
+            <i class="bi bi-check-circle me-1"></i> Create Account
+        </button>
+    </form>
+
+    <p class="text-center mt-3">
+        Already have an account? <a asp-action="Login">Login</a>
+    </p>
+
+    <p class="footer-text">
+        Need help? Contact via
+        <a href="mailto:abirha3896@gmail.com">Email</a> or
+        <a href="https://wa.me/8801701554707" target="_blank">WhatsApp</a>
+    </p>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

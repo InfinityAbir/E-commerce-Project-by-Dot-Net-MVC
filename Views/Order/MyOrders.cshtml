@@ -1,0 +1,155 @@
+﻿@model List<Ecommerce.Models.Order>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+
+<div class="container py-5">
+    <h2 class="text-center fw-bold mb-5 text-gradient">
+        <i class="bi bi-bag-check-fill"></i> My Orders
+    </h2>
+
+    @if (!Model.Any())
+    {
+        <div class="alert alert-info text-center shadow-sm rounded-4 p-4">
+            <i class="bi bi-info-circle fs-4"></i>
+            <div class="mt-2">You have no orders yet.</div>
+        </div>
+    }
+    else
+    {
+        <div class="row g-4">
+            @foreach (var order in Model)
+            {
+                // Cancel button state
+                string cancelTooltip = "";
+                bool canCancel = false;
+
+                if (order.Status == "Pending" || order.Status == "Processing")
+                {
+                    canCancel = true;
+                }
+                else if (order.Status == "Shipped")
+                {
+                    cancelTooltip = "Cannot cancel shipped order";
+                }
+                else if (order.Status == "Delivered")
+                {
+                    cancelTooltip = "Cannot cancel delivered order";
+                }
+                else if (order.Status == "Cancelled")
+                {
+                    cancelTooltip = "Order already cancelled";
+                }
+
+                decimal subtotal = order.OrderItems.Sum(i => i.Price * i.Quantity);
+                decimal deliveryCharge = order.DeliveryCharge;
+                decimal grandTotal = order.TotalAmount;
+
+                <div class="col-lg-6 col-md-12">
+                    <div class="card shadow-sm border-0 order-card h-100 rounded-4 overflow-hidden">
+
+                        <!-- Header -->
+                        <div class="card-header d-flex justify-content-between align-items-center text-white p-3"
+                             style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                            <span class="fw-semibold">
+                                <i class="bi bi-receipt-cutoff"></i> Order #@order.OrderId
+                            </span>
+                            <span class="badge rounded-pill px-3 py-2 fs-6
+                                        @(order.Status == "Pending" ? "bg-warning text-dark" :
+                                                                    order.Status == "Processing" ? "bg-info text-dark" :
+                                                                    order.Status == "Shipped" ? "bg-primary" :
+                                                                    order.Status == "Delivered" ? "bg-success" :
+                                                                    order.Status == "Cancelled" ? "bg-secondary" : "bg-secondary")">
+                        @order.Status
+                    </span>
+                </div>
+
+                        <!-- Body -->
+                        <div class="card-body p-4">
+                            <ul class="list-unstyled mb-3">
+                                <li class="mb-2">
+                                    <i class="bi bi-cash-stack text-muted"></i>
+                                    <strong>Subtotal:</strong> ৳@subtotal.ToString("N0")
+                                </li>
+                                <li class="mb-2">
+                                    <i class="bi bi-truck text-muted"></i>
+                                    <strong>Delivery:</strong> ৳@deliveryCharge.ToString("N0")
+                                </li>
+                                <li class="mb-2">
+                                    <i class="bi bi-wallet2 text-muted"></i>
+                                    <strong>Grand Total:</strong>
+                                    <span class="text-success fw-bold">৳@grandTotal.ToString("N0")</span>
+                                </li>
+                                <li>
+                                    <i class="bi bi-credit-card text-muted"></i>
+                                    <strong>Payment:</strong> @order.PaymentMethod
+                                </li>
+                            </ul>
+
+                            <div class="text-muted small mb-3">
+                                <i class="bi bi-calendar-event"></i>
+                                <strong>Placed:</strong>
+                        @{
+                                    var bangladeshTime = TimeZoneInfo.ConvertTimeBySystemTimeZoneId(order.OrderDate, "Asia/Dhaka");
+                                }
+                                @bangladeshTime.ToString("dd MMM yyyy, hh:mm tt")
+                            </div>
+
+                            <!-- Highlight Box -->
+                            <div class="p-3 rounded-3 bg-light border d-flex justify-content-between align-items-center shadow-sm">
+                                <span class="fw-semibold text-secondary">Total (incl. delivery)</span>
+                                <span class="fw-bold text-success fs-5">৳@grandTotal.ToString("N0")</span>
+                            </div>
+                        </div>
+
+                        <!-- Footer -->
+                        <div class="card-footer d-flex justify-content-end gap-2 bg-white border-0 p-3">
+                            <a href="@Url.Action("OrderConfirmation", "Order", new { id = order.OrderId })"
+                               class="btn btn-outline-primary btn-sm rounded-pill px-3">
+                                <i class="bi bi-eye"></i> View
+                            </a>
+
+                            <form asp-action="Cancel" asp-controller="Order" method="post"
+                                  class="d-inline"
+                                  onsubmit="return confirm('Are you sure you want to cancel this order?');">
+                                <input type="hidden" name="id" value="@order.OrderId" />
+                                <button type="submit" class="btn btn-sm rounded-pill px-3 @(canCancel ? "btn-outline-danger" : "btn-secondary")"
+                                        @(canCancel ? "" : "disabled")
+                                        title="@cancelTooltip">
+                                    <i class="bi bi-x-circle"></i> Cancel
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+<style>
+    .order-card {
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+
+        .order-card:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.15);
+        }
+
+    .text-gradient {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+    @@media (max-width: 576px) {
+        .card-header, .card-footer
+
+    {
+        flex-direction: column !important;
+        align-items: flex-start !important;
+        gap: 8px;
+    }
+
+    }
+</style>

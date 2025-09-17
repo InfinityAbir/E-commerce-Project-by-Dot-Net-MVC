@@ -1,0 +1,157 @@
+﻿@model IEnumerable<Ecommerce.Models.Product>
+@using Microsoft.AspNetCore.Http
+
+@{
+    var userRole = Context.Session.GetString("UserRole");
+}
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" />
+
+<style>
+    body {
+        background: #f5f7fa;
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    h2 {
+        margin-bottom: 1.5rem;
+        font-weight: 600;
+        letter-spacing: 0.5px;
+    }
+
+    .btn-rounded {
+        border-radius: 0.5rem;
+    }
+
+    .table-modern {
+        border-radius: 1rem;
+        overflow: hidden;
+        box-shadow: 0 5px 20px rgba(0,0,0,0.08);
+        background: #fff;
+    }
+
+        .table-modern thead {
+            background: #0d6efd;
+            color: #fff;
+        }
+
+        .table-modern tbody tr:hover {
+            background-color: #f1f4ff;
+            transition: 0.2s;
+        }
+
+    .badge-low-stock {
+        font-size: 0.8rem;
+        padding: 0.35em 0.5em;
+        border-radius: 0.4rem;
+    }
+
+    .alert-modern {
+        border-radius: 0.75rem;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+    }
+
+    .discount-badge {
+        font-size: 0.8rem;
+        padding: 0.35em 0.5em;
+        border-radius: 0.4rem;
+    }
+
+    .btn-action {
+        border-radius: 0.5rem;
+        padding: 0.35rem 0.7rem;
+        font-size: 0.85rem;
+    }
+</style>
+
+<h2>Manage Products</h2>
+
+@if (userRole == "Admin")
+{
+    <p>
+        <a asp-action="Create" class="btn btn-success btn-rounded">Add New Product</a>
+    </p>
+}
+
+<!-- Low Stock Alert -->
+@if (ViewBag.LowStockProducts != null && (ViewBag.LowStockProducts as List<Ecommerce.Models.Product>).Any())
+{
+    <div class="alert alert-warning alert-modern">
+        <strong>⚠ Stock Alert:</strong> The following products have low stock (less than 5):
+        <ul class="mb-0 mt-2">
+            @foreach (var p in ViewBag.LowStockProducts as List<Ecommerce.Models.Product>)
+            {
+                <li>@p.Name (Quantity: @p.Quantity)</li>
+            }
+        </ul>
+    </div>
+}
+
+<div class="table-responsive mt-4">
+    <table class="table table-striped table-modern align-middle">
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>Description</th>
+                <th>Price</th>
+                <th>Quantity</th>
+                <th>Discount</th>
+                @if (userRole == "Admin")
+                {
+                    <th>Actions</th>
+                }
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var product in Model)
+            {
+                var discountedPrice = product.Price;
+                if (product.DiscountPercent > 0)
+                {
+                    discountedPrice = product.Price - (product.Price * product.DiscountPercent / 100);
+                }
+
+                <tr class="@(product.Quantity < 5 ? "table-danger" : "")">
+                    <td>@product.Name</td>
+                    <td>@product.Description</td>
+                    <td>
+                        @if (product.DiscountPercent > 0)
+                        {
+                            <span class="fw-bold text-success">৳@discountedPrice.ToString("N2")</span>
+                            <br />
+                            <small class="text-decoration-line-through text-danger">৳@product.Price.ToString("N2")</small>
+                        }
+                        else
+                        {
+                            <span class="fw-bold">৳@product.Price.ToString("N2")</span>
+                        }
+                    </td>
+                    <td>
+                        @product.Quantity
+                        @if (product.Quantity < 5)
+                        {
+                            <span class="badge bg-danger badge-low-stock">Low</span>
+                        }
+                    </td>
+                    <td>
+                        @if (product.DiscountPercent > 0)
+                        {
+                            <span class="badge bg-warning text-dark discount-badge">-@product.DiscountPercent% Off</span>
+                        }
+                        else
+                        {
+                            <span class="text-muted">—</span>
+                        }
+                    </td>
+                    @if (userRole == "Admin")
+                    {
+                        <td>
+                            <a class="btn btn-primary btn-sm btn-action me-1" asp-action="Edit" asp-route-id="@product.Id">Edit</a>
+                            <a class="btn btn-danger btn-sm btn-action" asp-action="Delete" asp-route-id="@product.Id">Delete</a>
+                        </td>
+                    }
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

@@ -1,0 +1,229 @@
+﻿@model IEnumerable<Ecommerce.Models.Product>
+@using Microsoft.AspNetCore.Http
+
+@{
+    var userRole = Context.Session.GetString("UserRole");
+    var userId = Context.Session.GetInt32("UserId");
+
+    var errorMessage = TempData["Error"]?.ToString();
+    var successMessage = TempData["Success"]?.ToString();
+    int currentPage = ViewBag.CurrentPage ?? 1;
+    int totalPages = ViewBag.TotalPages ?? 1;
+    string searchQuery = ViewBag.SearchQuery as string;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap">
+    <h2 class="fw-bold text-dark">🛒 Products</h2>
+
+    <div class="d-flex gap-2 mt-2 mt-md-0">
+        @if (userRole == "Admin")
+        {
+            <a asp-action="Create" class="btn btn-success btn-sm shadow-sm rounded-pill">
+                <i class="bi bi-plus-lg"></i> Add Product
+            </a>
+        }
+        else
+        {
+            <a asp-controller="Cart" asp-action="Index" class="btn btn-outline-dark position-relative btn-sm shadow-sm rounded-pill">
+                <i class="bi bi-cart"></i> Cart
+                <span class="badge bg-danger ms-2">@ViewBag.CartCount</span>
+            </a>
+        }
+    </div>
+</div>
+
+<!-- Global Messages -->
+@if (!string.IsNullOrEmpty(errorMessage))
+{
+    <div class="alert alert-warning text-center rounded-pill shadow-sm">@errorMessage</div>
+}
+@if (!string.IsNullOrEmpty(successMessage))
+{
+    <div class="alert alert-success text-center rounded-pill shadow-sm">@successMessage</div>
+}
+
+<style>
+    .product-card {
+        border: 1px solid #f1f1f1;
+        border-radius: 15px;
+        padding: 15px;
+        transition: transform 0.3s, box-shadow 0.3s;
+        background: #fff;
+    }
+
+        .product-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+        }
+
+    .product-img-container {
+        height: 160px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        margin-bottom: 0.75rem;
+        border-radius: 12px;
+        background: #f9f9f9;
+    }
+
+        .product-img-container img {
+            max-height: 100%;
+            width: auto;
+            transition: transform 0.3s;
+        }
+
+            .product-img-container img:hover {
+                transform: scale(1.08);
+            }
+
+    .product-title {
+        font-weight: 600;
+        font-size: 1rem;
+        margin-bottom: 0.4rem;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .product-description {
+        font-size: 0.85rem;
+        color: #6c757d;
+        margin-bottom: 0.6rem;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .alert-not-available {
+        font-size: 0.85rem;
+        padding: 6px;
+    }
+</style>
+
+<div class="row g-3">
+    @foreach (var item in Model)
+    {
+        decimal discountedPrice = item.Price;
+        if (item.DiscountPercent > 0)
+            discountedPrice = item.Price - (item.Price * item.DiscountPercent / 100);
+
+        <div class="col-6 col-md-3 col-lg-2">
+            <div class="product-card h-100 d-flex flex-column">
+
+                <!-- Product Image -->
+                <div class="product-img-container">
+                    @if (!string.IsNullOrEmpty(item.ImagePath))
+                    {
+                        <img src="@item.ImagePath" alt="@item.Name" class="img-fluid" />
+                    }
+                    else
+                    {
+                        <div class="d-flex align-items-center justify-content-center w-100 h-100 text-muted"
+                             style="font-size:2rem;">
+                            <i class="bi bi-image"></i>
+                        </div>
+                    }
+                </div>
+
+                <!-- Product Details -->
+                <h6 class="product-title">@item.Name</h6>
+
+                <!-- Price -->
+                <div class="mb-1">
+                    @if (item.DiscountPercent > 0)
+                    {
+                        <span class="text-muted text-decoration-line-through me-1">৳ @item.Price.ToString("N0")</span>
+                        <span class="fw-bold text-danger">৳ @discountedPrice.ToString("N0")</span>
+                        <span class="badge bg-danger ms-1">-@item.DiscountPercent% Off</span>
+                    }
+                    else
+                    {
+                        <span class="fw-bold">৳ @item.Price.ToString("N0")</span>
+                    }
+                </div>
+
+                <p class="product-description">@item.Description</p>
+
+                <div class="mt-auto d-grid gap-1">
+                    @if (userRole != "Admin")
+                    {
+                        if (userId != null)
+                        {
+                            if (item.Quantity > 0)
+                            {
+                                <form asp-controller="Products" asp-action="BuyConfirmed" method="post">
+                                    <input type="hidden" name="productId" value="@item.Id" />
+                                    <input type="hidden" name="page" value="@currentPage" />
+                                    <input type="hidden" name="query" value="@searchQuery" />
+                                    <input type="number" name="quantity" value="1" min="1" max="@item.Quantity"
+                                           class="form-control form-control-sm mb-1 rounded-pill" />
+                                    <button type="submit" class="btn btn-primary btn-sm rounded-pill">
+                                        🛒 Add to Bag
+                                    </button>
+                                </form>
+                            }
+                            else
+                            {
+                                <div class="alert alert-warning alert-not-available text-center rounded-pill">❌ Not Available</div>
+                            }
+                        }
+                        else
+                        {
+                            <a href="@Url.Action("Login", "Account")" class="btn btn-warning btn-sm rounded-pill">
+                                🛒 Login to Buy
+                            </a>
+                        }
+                    }
+
+                    <a asp-controller="Products" asp-action="Details" asp-route-id="@item.Id"
+                       class="btn btn-outline-secondary btn-sm rounded-pill">Details</a>
+
+                    @if (userRole == "Admin")
+                    {
+                        <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-warning btn-sm rounded-pill">Edit</a>
+                        <a asp-action="Delete" asp-route-id="@item.Id" class="btn btn-danger btn-sm rounded-pill">Delete</a>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+<!-- Pagination -->
+@if (totalPages > 1)
+{
+    <nav aria-label="Product pagination" class="mt-4">
+        <ul class="pagination justify-content-center">
+            <li class="page-item @(currentPage == 1 ? "disabled" : "")">
+                <a class="page-link rounded-pill"
+                   asp-action="@(string.IsNullOrEmpty(searchQuery) ? "Index" : "Search")"
+                   asp-route-page="@(currentPage - 1)"
+                   asp-route-query="@searchQuery">
+                    Previous
+                </a>
+            </li>
+
+            @for (int i = 1; i <= totalPages; i++)
+            {
+                <li class="page-item @(currentPage == i ? "active" : "")">
+                    <a class="page-link rounded-pill"
+                       asp-action="@(string.IsNullOrEmpty(searchQuery) ? "Index" : "Search")"
+                       asp-route-page="@i"
+                       asp-route-query="@searchQuery">
+                        @i
+                    </a>
+                </li>
+            }
+
+            <li class="page-item @(currentPage == totalPages ? "disabled" : "")">
+                <a class="page-link rounded-pill"
+                   asp-action="@(string.IsNullOrEmpty(searchQuery) ? "Index" : "Search")"
+                   asp-route-page="@(currentPage + 1)"
+                   asp-route-query="@searchQuery">
+                    Next
+                </a>
+            </li>
+        </ul>
+    </nav>
+}

@@ -1,0 +1,72 @@
+﻿@model Ecommerce.Models.Order
+
+@{
+    ViewData["Title"] = "Edit Order";
+}
+
+<div class="container my-5">
+    <h2 class="mb-4 text-primary fw-bold">Edit Order #@Model.OrderId</h2>
+
+    <div class="card shadow-sm rounded-3 p-4">
+        <form asp-action="Edit" method="post">
+            @Html.AntiForgeryToken()
+            <input type="hidden" asp-for="OrderId" />
+
+            <!-- Customer Info -->
+            <h5 class="mb-3 text-secondary">Customer Information</h5>
+            <div class="row g-3 mb-4">
+                <div class="col-md-6">
+                    <label class="form-label">Name</label>
+                    <input class="form-control" asp-for="CustomerName" readonly />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Email</label>
+                    <input class="form-control" asp-for="CustomerEmail" readonly />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Phone</label>
+                    <input class="form-control" asp-for="CustomerPhone" readonly />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Address</label>
+                    <input class="form-control" asp-for="CustomerAddress" readonly />
+                </div>
+            </div>
+
+            <!-- Order Amounts -->
+            <h5 class="mb-3 text-secondary">Order Amounts</h5>
+            <div class="row g-3 mb-4">
+                <div class="col-md-4">
+                    <label class="form-label">Subtotal</label>
+                    <input class="form-control" value="৳@(Model.TotalAmount - Model.DeliveryCharge)" readonly />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Delivery Charge</label>
+                    <input class="form-control" value="৳@Model.DeliveryCharge.ToString("N0")" readonly />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Total Amount</label>
+                    <input class="form-control fw-bold text-success" value="৳@Model.TotalAmount.ToString("N0")" readonly />
+                </div>
+            </div>
+
+            <!-- Order Status -->
+            <h5 class="mb-3 text-secondary">Order Status</h5>
+            <div class="mb-4">
+                @Html.DropDownListFor(model => model.Status,
+                new SelectList(new List<string> { "Pending", "Processing", "Shipped", "OutForDelivery", "Delivered", "Cancelled" }, Model.Status),
+                                new { @class = "form-select" })
+            </div>
+
+            <!-- Actions -->
+            <div class="d-flex justify-content-between flex-wrap gap-2">
+                <button type="submit" class="btn btn-primary shadow-sm">
+                    <i class="bi bi-save me-1"></i> Save Changes
+                </button>
+                <a asp-action="Manage" class="btn btn-secondary shadow-sm">
+                    <i class="bi bi-arrow-left me-1"></i> Back to Orders
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
