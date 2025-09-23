@@ -1,11 +1,22 @@
-﻿@if (TempData["DeliveryError"] != null)
+@model List<Ecommerce.Models.CartItem>
+
+@{
+    // Safely get products dictionary from ViewBag
+    var products = ViewBag.Products as Dictionary<int, Ecommerce.Models.Product> ?? new Dictionary<int, Ecommerce.Models.Product>();
+}
+
+@if (TempData["DeliveryError"] != null)
 {
     <div class="alert alert-danger text-center shadow-sm">
         @TempData["DeliveryError"]
     </div>
 }
-
-@model List<Ecommerce.Models.CartItem>
+@if (ViewBag.ErrorMessage != null)
+{
+    <div class="alert alert-danger text-center shadow-sm">
+        @ViewBag.ErrorMessage
+    </div>
+}
 
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" />
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" />
@@ -53,8 +64,12 @@
                             <div class="mb-3">
                                 <label class="form-label">Delivery Location</label>
                                 <select name="deliveryLocation" class="form-select rounded-pill" id="deliveryLocation" required>
-                                    <option value="Inside Dhaka">Inside Dhaka (+৳60)</option>
-                                    <option value="Outside Dhaka">Outside Dhaka (+৳100)</option>
+                                    <option value="Inside Dhaka" @@(ViewBag.SelectedDeliveryLocation == "Inside Dhaka" ? "selected" : "")>
+                                        Inside Dhaka (+৳60)
+                                    </option>
+                                    <option value="Outside Dhaka" @@(ViewBag.SelectedDeliveryLocation == "Outside Dhaka" ? "selected" : "")>
+                                        Outside Dhaka (+৳100)
+                                    </option>
                                 </select>
                             </div>
 
@@ -80,8 +95,19 @@
                         <ul class="list-group mb-3 shadow-sm">
                             @foreach (var item in Model)
                             {
-                                <li class="list-group-item d-flex justify-content-between align-items-center">
-                                    <span>@item.ProductName <span class="badge bg-secondary rounded-pill">@item.Quantity</span></span>
+                                products.TryGetValue(item.ProductId, out var product);
+
+                                <li class="list-group-item d-flex justify-content-between align-items-start">
+                                    <div>
+                                        <div class="fw-semibold">
+                                            @item.ProductName <span class="badge bg-secondary rounded-pill">@item.Quantity</span>
+                                        </div>
+                                        @* Show product description only if available *@
+                                        @if (product != null && !string.IsNullOrEmpty(product.Description))
+                                        {
+                                            <div class="text-muted small">@product.Description</div>
+                                        }
+                                    </div>
                                     <span class="fw-semibold">৳@((item.Price * item.Quantity).ToString("N0"))</span>
                                 </li>
                             }
@@ -110,21 +136,17 @@
 </div>
 
 <style>
-    /* Buttons hover */
     .btn:hover:not(:disabled) {
         transform: translateY(-2px);
         box-shadow: 0 3px 8px rgba(0,0,0,0.15);
     }
-
-    /* Card hover effect */
     .card {
         transition: transform 0.2s, box-shadow 0.2s;
     }
-
-        .card:hover {
-            transform: translateY(-4px);
-            box-shadow: 0 10px 20px rgba(0,0,0,0.12);
-        }
+    .card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 10px 20px rgba(0,0,0,0.12);
+    }
 </style>
 
 <script>
