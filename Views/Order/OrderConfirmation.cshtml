@@ -104,6 +104,14 @@
     .table-hover tbody tr:hover {
         background-color: #f8f9fa;
     }
+
+    img.product-img {
+        width: 60px;
+        height: 60px;
+        object-fit: cover;
+        border-radius: 8px;
+        margin-right: 10px;
+    }
 </style>
 
 <div class="order-card">
@@ -130,15 +138,14 @@
             <strong>Status:</strong>
             <span class="badge rounded-pill px-3 py-2
                 @(Model.Status == "Pending" ? "bg-warning text-dark" :
-                                    Model.Status == "Processing" ? "bg-info text-dark" :
-                                    Model.Status == "Shipped" ? "bg-primary text-white" :
-                                    Model.Status == "Delivered" ? "bg-success text-white" : "bg-secondary text-white")">
+                                                      Model.Status == "Processing" ? "bg-info text-dark" :
+                                                      Model.Status == "Shipped" ? "bg-primary text-white" :
+                                                      Model.Status == "Delivered" ? "bg-success text-white" : "bg-secondary text-white")">
                 @Model.Status
             </span>
         </p>
         <p><strong>Payment Method:</strong> @Model.PaymentMethod</p>
 
-        <!-- Tracking Number -->
         <p>
             <strong>Tracking Number:</strong>
             <span id="trackingNumber" class="text-primary fw-bold">@Model.TrackingNumber</span>
@@ -171,11 +178,17 @@
                 @foreach (var item in Model.OrderItems)
                 {
                     <tr>
-                        <td>@item.ProductName</td>
+                        <td class="d-flex align-items-center">
+                            @if (!string.IsNullOrEmpty(item.Product?.ImagePath))
+                            {
+                                <img src="@Url.Content(item.Product.ImagePath)" alt="@item.ProductName" class="product-img" />
+                            }
+                            <span>@item.ProductName</span>
+                        </td>
                         <td>@item.Product?.Description</td>
                         <td>@item.Quantity</td>
-                        <td>৳@item.Price.ToString("N0")</td>
-                        <td>৳@(item.Price* item.Quantity).ToString("N0")</td>
+                        <td>৳@item.Price</td>
+                        <td>৳@(item.Price* item.Quantity)</td>
                     </tr>
                 }
             </tbody>
