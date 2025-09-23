@@ -1,4 +1,4 @@
-﻿@model List<Ecommerce.Models.CartItem>
+@model List<Ecommerce.Models.CartItem>
 @{
     var products = ViewBag.Products as Dictionary<int, Ecommerce.Models.Product>;
 }
@@ -49,7 +49,10 @@
                                 var discountedPrice = product.DiscountedPrice;
 
                                 <tr>
-                                    <td class="fw-semibold">@item.ProductName</td>
+                                    <td>
+                                        <div class="fw-semibold">@item.ProductName</div>
+                                        <div class="text-muted small">@product.Description</div>
+                                    </td>
                                     <td>
                                         @if (discountedPrice < originalPrice)
                                         {
