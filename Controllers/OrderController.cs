@@ -1,4 +1,4 @@
-﻿using Ecommerce.Helpers; // For session extension
+using Ecommerce.Helpers; // For session extension
 using Ecommerce.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -38,7 +38,6 @@ namespace Ecommerce.Controllers
             if (!cart.Any())
                 return RedirectToAction("Index", "Products");
 
-            // Fetch logged-in user info
             var userId = HttpContext.Session.GetInt32("UserId");
             if (userId != null)
             {
@@ -53,7 +52,6 @@ namespace Ecommerce.Controllers
             }
             else
             {
-                // Guest user
                 string email = HttpContext.Session.GetString("CustomerEmail");
                 if (!string.IsNullOrEmpty(email))
                 {
@@ -72,9 +70,23 @@ namespace Ecommerce.Controllers
                 }
             }
 
+            // ✅ Match CartItem.ProductId with Product.Id
+            var productIds = cart.Select(c => c.ProductId).ToList();
+            var products = _context.Products
+                .Where(p => productIds.Contains(p.Id))
+                .ToDictionary(p => p.Id, p => p);
+
+            ViewBag.Products = products;
             ViewBag.Cart = cart;
+
             return View(cart);
         }
+
+
+
+        // ===============================
+        // Place Order
+        // ===============================
 
         [HttpPost]
         [ValidateAntiForgeryToken]
@@ -86,6 +98,32 @@ namespace Ecommerce.Controllers
             var cart = HttpContext.Session.GetObjectFromJson<List<CartItem>>("CartSession");
             if (cart == null || !cart.Any())
                 return RedirectToAction("Index", "Products");
+
+            // ✅ Validate delivery location against address
+            bool isInsideDhaka = address.Contains("Dhaka", StringComparison.OrdinalIgnoreCase);
+
+            if ((deliveryLocation == "Inside Dhaka" && !isInsideDhaka) ||
+                (deliveryLocation == "Outside Dhaka" && isInsideDhaka))
+            {
+                ViewBag.ErrorMessage = deliveryLocation == "Inside Dhaka"
+                    ? "❌ Your address is outside Dhaka. Please select the correct delivery location."
+                    : "❌ Your address is inside Dhaka. Please select the correct delivery location.";
+
+                // ✅ Keep previously entered values
+                ViewBag.CustomerName = name;
+                ViewBag.CustomerEmail = email;
+                ViewBag.CustomerPhone = phone;
+                ViewBag.CustomerAddress = address;
+                ViewBag.SelectedDeliveryLocation = deliveryLocation;
+                ViewBag.Cart = cart;
+
+                var productIds = cart.Select(c => c.ProductId).ToList();
+                ViewBag.Products = _context.Products
+                                           .Where(p => productIds.Contains(p.Id))
+                                           .ToDictionary(p => p.Id, p => p);
+
+                return View("Checkout", cart);
+            }
 
             decimal subtotal = cart.Sum(c => c.Price * c.Quantity);
             decimal deliveryCharge = deliveryLocation == "Inside Dhaka" ? 60 : 100;
@@ -126,7 +164,6 @@ namespace Ecommerce.Controllers
 
             _context.SaveChanges();
 
-            // Save guest email if not logged in
             if (!HttpContext.Session.Keys.Contains("UserEmail"))
                 HttpContext.Session.SetString("CustomerEmail", email);
 
@@ -136,6 +173,9 @@ namespace Ecommerce.Controllers
             return RedirectToAction("OrderConfirmation", new { id = order.OrderId });
         }
 
+
+
+
         // ===============================
         // Order Confirmation / My Orders
         // ===============================
@@ -143,11 +183,14 @@ namespace Ecommerce.Controllers
         {
             var order = _context.Orders
                                 .Include(o => o.OrderItems)
+                                .ThenInclude(oi => oi.Product)
                                 .FirstOrDefault(o => o.OrderId == id);
+
             if (order == null) return NotFound();
 
             return View(order);
         }
+
 
         public IActionResult MyOrders()
         {
