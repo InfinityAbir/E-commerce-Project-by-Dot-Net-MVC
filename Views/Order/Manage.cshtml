@@ -42,6 +42,8 @@
                         <th>Delivery</th>
                         <th>Total Amount</th>
                         <th>Status</th>
+                        <th>Delivery Man</th>
+                        <th>Payment</th>
                         <th>Order Date</th>
                         <th class="text-center">Actions</th>
                     </tr>
@@ -83,6 +85,26 @@
                                         break;
                                 }
                             </td>
+                            <td>
+                                @if (order.AssignedDeliveryMan != null)
+                                {
+                                    <span><i class="bi bi-truck"></i> @order.AssignedDeliveryMan.Name</span>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">Unassigned</span>
+                                }
+                            </td>
+                            <td>
+                                @if (order.PaymentStatus == "Paid")
+                                {
+                                    <span class="badge bg-success">Paid</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-warning text-dark">Unpaid</span>
+                                }
+                            </td>
                             <td>@order.OrderDate.ToString("dd/MM/yyyy HH:mm")</td>
                             <td class="text-center">
                                 <a asp-action="Edit" asp-route-id="@order.OrderId" class="btn btn-sm btn-outline-primary me-1">
@@ -105,6 +127,22 @@
                 </tbody>
             </table>
         </div>
+
+        int currentPage = ViewBag.CurrentPage ?? 1;
+        int totalPages = ViewBag.TotalPages ?? 1;
+        if (totalPages > 1)
+        {
+            <nav class="mt-3">
+                <ul class="pagination justify-content-center">
+                    @for (int i = 1; i <= totalPages; i++)
+                    {
+                        <li class="page-item @(i == currentPage ? "active" : "")">
+                            <a class="page-link" asp-action="Manage" asp-route-page="@i">@i</a>
+                        </li>
+                    }
+                </ul>
+            </nav>
+        }
     }
 </div>
 

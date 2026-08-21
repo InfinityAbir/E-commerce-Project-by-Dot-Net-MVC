@@ -1,10 +1,11 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Ecommerce.Helpers;
 using Ecommerce.Models;
+using Ecommerce.Services;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -14,40 +15,46 @@ namespace Ecommerce.Controllers
     public class ProductsController : Controller
     {
         private readonly EcommerceDbContext _context;
+        private readonly ICurrentUserService _currentUser;
 
-        public ProductsController(EcommerceDbContext context)
+        private static readonly HashSet<string> AllowedImageExtensions = new(StringComparer.OrdinalIgnoreCase)
+        {
+            ".jpg", ".jpeg", ".png", ".webp"
+        };
+        private const long MaxImageSizeBytes = 5 * 1024 * 1024; // 5 MB
+
+        public ProductsController(EcommerceDbContext context, ICurrentUserService currentUser)
         {
             _context = context;
+            _currentUser = currentUser;
         }
 
         // ===============================
         // HELPERS
         // ===============================
-        private async Task<User?> GetCurrentUserAsync()
-        {
-            int? userId = HttpContext.Session.GetInt32("UserId");
-            if (userId == null) return null;
-            return await _context.Users.FirstOrDefaultAsync(u => u.Id == userId);
-        }
-
-        private async Task<bool> IsAdminAsync()
-        {
-            var user = await GetCurrentUserAsync();
-            return user != null && user.Role == Role.Admin;
-        }
-
         private bool ProductExists(int id) => _context.Products.Any(e => e.Id == id);
 
-        private async Task<string?> SaveImageAsync(IFormFile? imageFile)
+        private async Task<(string? path, string? error)> SaveImageAsync(IFormFile? imageFile)
         {
-            if (imageFile == null || imageFile.Length == 0) return null;
+            if (imageFile == null || imageFile.Length == 0) return (null, null);
+
+            var extension = Path.GetExtension(imageFile.FileName);
+            if (!AllowedImageExtensions.Contains(extension))
+                return (null, "Only .jpg, .jpeg, .png, and .webp image files are allowed.");
+
+            if (imageFile.ContentType == null || !imageFile.ContentType.StartsWith("image/", StringComparison.OrdinalIgnoreCase))
+                return (null, "The uploaded file is not a valid image.");
+
+            if (imageFile.Length > MaxImageSizeBytes)
+                return (null, "Image files must be 5 MB or smaller.");
+
             var folderPath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot/images/products");
             Directory.CreateDirectory(folderPath);
-            var fileName = Guid.NewGuid().ToString() + Path.GetExtension(imageFile.FileName);
+            var fileName = Guid.NewGuid().ToString() + extension;
             var filePath = Path.Combine(folderPath, fileName);
             using var stream = new FileStream(filePath, FileMode.Create);
             await imageFile.CopyToAsync(stream);
-            return "/images/products/" + fileName;
+            return ("/images/products/" + fileName, null);
         }
 
         private void DeleteImage(string? imagePath)
@@ -67,7 +74,7 @@ namespace Ecommerce.Controllers
         // ===============================
         public async Task<IActionResult> Index(int page = 1, int pageSize = 12)
         {
-            var productsQuery = _context.Products.OrderBy(p => p.Id);
+            var productsQuery = _context.Products.AsNoTracking().OrderBy(p => p.Id);
             int totalItems = await productsQuery.CountAsync();
             int totalPages = (int)Math.Ceiling(totalItems / (double)pageSize);
             var products = await productsQuery.Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
@@ -87,6 +94,7 @@ namespace Ecommerce.Controllers
                 return RedirectToAction(nameof(Index));
 
             var resultsQuery = _context.Products
+                .AsNoTracking()
                 .Where(p => p.Name.Contains(query) || p.Description.Contains(query))
                 .OrderBy(p => p.Id);
 
@@ -109,7 +117,7 @@ namespace Ecommerce.Controllers
         public async Task<IActionResult> Details(int? id)
         {
             if (id == null) return NotFound();
-            var product = await _context.Products.FirstOrDefaultAsync(m => m.Id == id);
+            var product = await _context.Products.AsNoTracking().FirstOrDefaultAsync(m => m.Id == id);
             if (product == null) return NotFound();
             return View(product);
         }
@@ -119,7 +127,7 @@ namespace Ecommerce.Controllers
         // ===============================
         public async Task<IActionResult> Create()
         {
-            if (!await IsAdminAsync()) return RedirectToAction("Index", "Home");
+            if (!await _currentUser.IsAdminAsync()) return RedirectToAction("Index", "Home");
             return View();
         }
 
@@ -127,10 +135,16 @@ namespace Ecommerce.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create([Bind("Name,Description,Price,Quantity,DiscountPercent")] Product product, IFormFile? ImageFile)
         {
-            if (!await IsAdminAsync()) return RedirectToAction("Index", "Home");
+            if (!await _currentUser.IsAdminAsync()) return RedirectToAction("Index", "Home");
             if (ModelState.IsValid)
             {
-                product.ImagePath = await SaveImageAsync(ImageFile);
+                var (imagePath, error) = await SaveImageAsync(ImageFile);
+                if (error != null)
+                {
+                    ModelState.AddModelError(nameof(ImageFile), error);
+                    return View(product);
+                }
+                product.ImagePath = imagePath;
                 _context.Add(product);
                 await _context.SaveChangesAsync();
                 return RedirectToAction(nameof(Manage));
@@ -143,7 +157,7 @@ namespace Ecommerce.Controllers
         // ===============================
         public async Task<IActionResult> Edit(int? id)
         {
-            if (!await IsAdminAsync()) return RedirectToAction("Index", "Home");
+            if (!await _currentUser.IsAdminAsync()) return RedirectToAction("Index", "Home");
             if (id == null) return NotFound();
             var product = await _context.Products.FindAsync(id);
             if (product == null) return NotFound();
@@ -154,7 +168,7 @@ namespace Ecommerce.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(int id, Product product, IFormFile? ImageFile)
         {
-            if (!await IsAdminAsync()) return RedirectToAction("Index", "Home");
+            if (!await _currentUser.IsAdminAsync()) return RedirectToAction("Index", "Home");
             if (id != product.Id) return NotFound();
             if (ModelState.IsValid)
             {
@@ -171,8 +185,14 @@ namespace Ecommerce.Controllers
 
                     if (ImageFile != null && ImageFile.Length > 0)
                     {
+                        var (imagePath, error) = await SaveImageAsync(ImageFile);
+                        if (error != null)
+                        {
+                            ModelState.AddModelError(nameof(ImageFile), error);
+                            return View(product);
+                        }
                         DeleteImage(existingProduct.ImagePath);
-                        existingProduct.ImagePath = await SaveImageAsync(ImageFile);
+                        existingProduct.ImagePath = imagePath;
                     }
 
                     _context.Update(existingProduct);
@@ -193,9 +213,9 @@ namespace Ecommerce.Controllers
         // ===============================
         public async Task<IActionResult> Delete(int? id)
         {
-            if (!await IsAdminAsync()) return RedirectToAction("Index", "Home");
+            if (!await _currentUser.IsAdminAsync()) return RedirectToAction("Index", "Home");
             if (id == null) return NotFound();
-            var product = await _context.Products.FirstOrDefaultAsync(m => m.Id == id);
+            var product = await _context.Products.AsNoTracking().FirstOrDefaultAsync(m => m.Id == id);
             if (product == null) return NotFound();
             return View(product);
         }
@@ -204,7 +224,7 @@ namespace Ecommerce.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(int id)
         {
-            if (!await IsAdminAsync()) return RedirectToAction("Index", "Home");
+            if (!await _currentUser.IsAdminAsync()) return RedirectToAction("Index", "Home");
             var product = await _context.Products.FindAsync(id);
             if (product != null)
             {
@@ -218,10 +238,17 @@ namespace Ecommerce.Controllers
         // ===============================
         // MANAGE (Admin)
         // ===============================
-        public async Task<IActionResult> Manage()
+        public async Task<IActionResult> Manage(int page = 1, int pageSize = 20)
         {
-            if (!await IsAdminAsync()) return RedirectToAction("Index", "Home");
-            var products = await _context.Products.OrderBy(p => p.Name).ToListAsync();
+            if (!await _currentUser.IsAdminAsync()) return RedirectToAction("Index", "Home");
+
+            var productsQuery = _context.Products.AsNoTracking().OrderBy(p => p.Name);
+            int totalItems = await productsQuery.CountAsync();
+            var products = await productsQuery.Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
+
+            ViewBag.CurrentPage = page;
+            ViewBag.TotalPages = (int)Math.Ceiling(totalItems / (double)pageSize);
+
             return View(products);
         }
 

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Linq;
 using System.Threading.Tasks;
 using Ecommerce.Helpers;
@@ -9,18 +9,24 @@ using Ecommerce.Services;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace Ecommerce.Controllers
 {
     public class AccountController : Controller
     {
+        private const int MaxFailedLoginAttempts = 5;
+        private static readonly TimeSpan LockoutDuration = TimeSpan.FromMinutes(15);
+
         private readonly EcommerceDbContext _context;
         private readonly IEmailSender _emailSender;
+        private readonly ILogger<AccountController> _logger;
 
-        public AccountController(EcommerceDbContext context, IEmailSender emailSender)
+        public AccountController(EcommerceDbContext context, IEmailSender emailSender, ILogger<AccountController> logger)
         {
             _context = context;
             _emailSender = emailSender;
+            _logger = logger;
         }
 
         #region Login / Logout
@@ -30,7 +36,7 @@ namespace Ecommerce.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult Login(LoginViewModel model)
+        public async Task<IActionResult> Login(LoginViewModel model)
         {
             if (!ModelState.IsValid)
             {
@@ -39,18 +45,41 @@ namespace Ecommerce.Controllers
             }
 
             var email = model.Email?.Trim().ToLower();
-            var user = _context.Users.FirstOrDefault(u => u.Email.ToLower() == email);
+            var user = await _context.Users.FirstOrDefaultAsync(u => u.Email.ToLower() == email);
 
-            if (user != null && PasswordHelper.VerifyPassword(model.Password, user.Password))
+            if (user != null && user.LockoutEnd.HasValue && user.LockoutEnd.Value > DateTime.Now)
             {
+                ViewBag.Error = "Too many failed attempts. Please try again in a few minutes.";
+                return View(model);
+            }
+
+            if (user != null && PasswordHelper.VerifyPassword(model.Password, user.Password!))
+            {
+                user.AccessFailedCount = 0;
+                user.LockoutEnd = null;
+                await _context.SaveChangesAsync();
+
                 HttpContext.Session.SetInt32("UserId", user.Id);
                 HttpContext.Session.SetString("UserRole", user.Role.ToString());
                 HttpContext.Session.SetString("UserName", user.Name);
                 HttpContext.Session.SetString("UserEmail", user.Email);
 
-                return user.Role == Role.Admin
-                    ? RedirectToAction("Dashboard", "Admin")
-                    : RedirectToAction("Index", "Home");
+                return user.Role switch
+                {
+                    Role.Admin => RedirectToAction("Dashboard", "Admin"),
+                    Role.DeliveryMan => RedirectToAction("Dashboard", "Delivery"),
+                    _ => RedirectToAction("Index", "Home")
+                };
+            }
+
+            if (user != null)
+            {
+                user.AccessFailedCount++;
+                if (user.AccessFailedCount >= MaxFailedLoginAttempts)
+                {
+                    user.LockoutEnd = DateTime.Now.Add(LockoutDuration);
+                }
+                await _context.SaveChangesAsync();
             }
 
             ViewBag.Error = "Invalid email or password";
@@ -83,7 +112,8 @@ namespace Ecommerce.Controllers
 
             if (_context.Users.Any(u => u.Email.ToLower() == model.Email.ToLower()))
             {
-                ViewBag.Error = "Email already registered.";
+                // Generic message - don't confirm whether this email is registered.
+                ViewBag.Error = "Unable to complete registration with the details provided.";
                 return View(model);
             }
 
@@ -123,63 +153,28 @@ namespace Ecommerce.Controllers
                 return View(model);
 
             var user = _context.Users.FirstOrDefault(u => u.Email.ToLower() == model.Email.ToLower());
+
+            // Always show the same message whether or not the account exists,
+            // so this form can't be used to enumerate registered emails.
+            ViewBag.Message = "If that email is registered, a password reset link has been sent.";
+
             if (user == null)
-            {
-                ViewBag.Error = "No user registered with this email.";
                 return View(model);
-            }
 
             var token = Convert.ToBase64String(Guid.NewGuid().ToByteArray());
             HttpContext.Session.SetString($"ResetToken_{user.Email}", token);
 
             var resetLink = Url.Action("ResetPassword", "Account", new { email = user.Email, token }, Request.Scheme);
-
-            var body = $@"
-    <!DOCTYPE html>
-    <html>
-    <head>
-      <meta charset='UTF-8'>
-      <style>
-        body {{ font-family: Arial, sans-serif; background-color: #f4f4f4; padding: 20px; }}
-        .container {{ max-width: 600px; margin: auto; background: #ffffff; padding: 20px; border-radius: 8px; }}
-        h2 {{ color: #333333; }}
-        p {{ font-size: 14px; color: #555555; }}
-        .btn {{
-          display: inline-block;
-          padding: 12px 20px;
-          margin-top: 20px;
-          background-color: #007bff;
-          color: #ffffff !important;
-          text-decoration: none;
-          border-radius: 5px;
-          font-weight: bold;
-        }}
-        .footer {{ margin-top: 30px; font-size: 12px; color: #999999; text-align: center; }}
-      </style>
-    </head>
-    <body>
-      <div class='container'>
-        <h2>Password Reset Request</h2>
-        <p>Hello {user.Name},</p>
-        <p>You requested to reset your password for your <strong>Ma Mamata Store</strong> account.</p>
-        <p>Please click the button below to reset your password:</p>
-        <a href='{resetLink}' class='btn'>Reset Password</a>
-        <p>If you didn’t request this, you can safely ignore this email.</p>
-        <div class='footer'>
-          &copy; {DateTime.Now.Year} Ma Mamata Store. All rights reserved.
-        </div>
-      </div>
-    </body>
-    </html>";
+            var (subject, body) = EmailTemplates.PasswordReset(user.Name, resetLink!);
 
             try
             {
-                await _emailSender.SendEmailAsync(user.Email, "Reset Password", body);
-                ViewBag.Message = "Password reset link sent to your email.";
+                await _emailSender.SendEmailAsync(user.Email, subject, body);
             }
             catch (Exception ex)
             {
-                ViewBag.Error = $"Failed to send email: {ex.Message}";
+                _logger.LogError(ex, "Failed to send password-reset email to {Email}", user.Email);
+                // Keep the same generic message - don't leak SMTP/exception details to the client.
             }
 
             return View(model);
@@ -211,7 +206,7 @@ namespace Ecommerce.Controllers
             var user = _context.Users.FirstOrDefault(u => u.Email.ToLower() == model.Email.ToLower());
             if (user == null)
             {
-                ViewBag.Error = "User not found.";
+                ViewBag.Error = "Invalid or expired token.";
                 return View(model);
             }
 
@@ -257,7 +252,7 @@ namespace Ecommerce.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult EditProfile(User model)
+        public IActionResult EditProfile([Bind("Name,Email,Phone,Address")] User model)
         {
             var userId = HttpContext.Session.GetInt32("UserId");
             if (userId == null)
@@ -317,7 +312,7 @@ namespace Ecommerce.Controllers
             if (user == null)
                 return NotFound();
 
-            if (!PasswordHelper.VerifyPassword(model.CurrentPassword, user.Password))
+            if (!PasswordHelper.VerifyPassword(model.CurrentPassword, user.Password!))
             {
                 ModelState.AddModelError("", "Current password is incorrect.");
                 return View(model);
@@ -334,76 +329,6 @@ namespace Ecommerce.Controllers
 
             ViewBag.Message = "Password changed successfully.";
             return View(new ChangePasswordViewModel());
-        }
-
-        #endregion
-
-        #region Admin: Edit User
-
-        [HttpGet]
-        public async Task<IActionResult> Edit(int id)
-        {
-            if (!await IsAdminAsync())
-                return RedirectToAction("Login", "Account");
-
-            var user = await _context.Users.FindAsync(id);
-            if (user == null)
-                return NotFound();
-
-            var model = new EditUserViewModel
-            {
-                Id = user.Id,
-                Name = user.Name,
-                Email = user.Email,
-                Phone = user.Phone,
-                Address = user.Address,
-                Role = user.Role
-            };
-
-            return View(model);
-        }
-
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(int id, EditUserViewModel model)
-        {
-            if (!await IsAdminAsync())
-                return RedirectToAction("Login", "Account");
-
-            if (id != model.Id)
-                return NotFound();
-
-            if (ModelState.IsValid)
-            {
-                var user = await _context.Users.FindAsync(id);
-                if (user == null)
-                    return NotFound();
-
-                user.Name = model.Name;
-                user.Email = model.Email;
-                user.Phone = model.Phone;
-                user.Address = model.Address;
-
-                if (!string.IsNullOrEmpty(model.Password))
-                    user.Password = PasswordHelper.HashPassword(model.Password);
-
-                user.Role = model.Role;
-
-                await _context.SaveChangesAsync();
-                return RedirectToAction(nameof(Index), "Users");
-            }
-
-            return View(model);
-        }
-
-        #endregion
-
-        #region Helpers
-
-        private async Task<bool> IsAdminAsync()
-        {
-            var role = HttpContext.Session.GetString("UserRole");
-            return await Task.FromResult(role == Role.Admin.ToString());
         }
 
         #endregion

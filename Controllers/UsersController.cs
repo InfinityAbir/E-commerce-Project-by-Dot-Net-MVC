@@ -1,10 +1,11 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Ecommerce.Helpers;
 using Ecommerce.Models;
 using Ecommerce.Models.ViewModels;
+using Ecommerce.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -13,30 +14,17 @@ namespace Ecommerce.Controllers
     public class UsersController : Controller
     {
         private readonly EcommerceDbContext _context;
+        private readonly ICurrentUserService _currentUser;
 
-        public UsersController(EcommerceDbContext context)
+        public UsersController(EcommerceDbContext context, ICurrentUserService currentUser)
         {
             _context = context;
-        }
-
-        private async Task<User> GetCurrentUserAsync()
-        {
-            int? userId = HttpContext.Session.GetInt32("UserId");
-            if (userId == null)
-                return null;
-
-            return await _context.Users.FirstOrDefaultAsync(u => u.Id == userId);
-        }
-
-        private async Task<bool> IsAdminAsync()
-        {
-            var user = await GetCurrentUserAsync();
-            return user != null && user.Role == Role.Admin;
+            _currentUser = currentUser;
         }
 
         public async Task<IActionResult> Dashboard()
         {
-            var user = await GetCurrentUserAsync();
+            var user = await _currentUser.GetCurrentUserAsync();
             if (user == null)
                 return RedirectToAction("Login", "Account");
 
@@ -44,26 +32,31 @@ namespace Ecommerce.Controllers
         }
 
         // GET: Users
-        public async Task<IActionResult> Index()
+        public async Task<IActionResult> Index(int page = 1, int pageSize = 20)
         {
-            var user = await GetCurrentUserAsync();
-            if (user == null || user.Role != Role.Admin)
+            if (!await _currentUser.IsAdminAsync())
                 return RedirectToAction("Login", "Account");
 
-            return View(await _context.Users.ToListAsync());
+            var usersQuery = _context.Users.AsNoTracking().OrderBy(u => u.Name);
+            int totalItems = await usersQuery.CountAsync();
+            var users = await usersQuery.Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
+
+            ViewBag.CurrentPage = page;
+            ViewBag.TotalPages = (int)Math.Ceiling(totalItems / (double)pageSize);
+
+            return View(users);
         }
 
         // GET: Users/Details/5
         public async Task<IActionResult> Details(int? id)
         {
-            var user = await GetCurrentUserAsync();
-            if (user == null || user.Role != Role.Admin)
+            if (!await _currentUser.IsAdminAsync())
                 return RedirectToAction("Login", "Account");
 
             if (id == null)
                 return NotFound();
 
-            var targetUser = await _context.Users.FirstOrDefaultAsync(m => m.Id == id);
+            var targetUser = await _context.Users.AsNoTracking().FirstOrDefaultAsync(m => m.Id == id);
             if (targetUser == null)
                 return NotFound();
 
@@ -73,7 +66,7 @@ namespace Ecommerce.Controllers
         // GET: Users/Create
         public async Task<IActionResult> Create()
         {
-            if (!await IsAdminAsync())
+            if (!await _currentUser.IsAdminAsync())
                 return RedirectToAction("Login", "Account");
 
             return View();
@@ -84,7 +77,7 @@ namespace Ecommerce.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create([Bind("Id,Name,Email,Password,Phone,Address,Role")] User user)
         {
-            if (!await IsAdminAsync())
+            if (!await _currentUser.IsAdminAsync())
                 return RedirectToAction("Login", "Account");
 
             if (ModelState.IsValid)
@@ -103,7 +96,7 @@ namespace Ecommerce.Controllers
         // GET: Users/Edit/5
         public async Task<IActionResult> Edit(int? id)
         {
-            if (!await IsAdminAsync())
+            if (!await _currentUser.IsAdminAsync())
                 return RedirectToAction("Login", "Account");
 
             if (id == null)
@@ -119,8 +112,8 @@ namespace Ecommerce.Controllers
                 Id = user.Id,
                 Name = user.Name,
                 Email = user.Email,
-                Phone = user.Phone,       // added
-                Address = user.Address,   // added
+                Phone = user.Phone,
+                Address = user.Address,
                 Role = user.Role
             };
 
@@ -129,11 +122,10 @@ namespace Ecommerce.Controllers
 
         // POST: Users/Edit/5
         [HttpPost]
-        [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(int id, EditUserViewModel model)
         {
-            if (!await IsAdminAsync())
+            if (!await _currentUser.IsAdminAsync())
                 return RedirectToAction("Login", "Account");
 
             if (id != model.Id)
@@ -147,8 +139,8 @@ namespace Ecommerce.Controllers
 
                 user.Name = model.Name;
                 user.Email = model.Email;
-                user.Phone = model.Phone;         // added
-                user.Address = model.Address;     // added
+                user.Phone = model.Phone;
+                user.Address = model.Address;
 
                 if (!string.IsNullOrEmpty(model.Password))
                     user.Password = PasswordHelper.HashPassword(model.Password);
@@ -165,13 +157,13 @@ namespace Ecommerce.Controllers
         // GET: Users/Delete/5
         public async Task<IActionResult> Delete(int? id)
         {
-            if (!await IsAdminAsync())
+            if (!await _currentUser.IsAdminAsync())
                 return RedirectToAction("Login", "Account");
 
             if (id == null)
                 return NotFound();
 
-            var user = await _context.Users.FirstOrDefaultAsync(m => m.Id == id);
+            var user = await _context.Users.AsNoTracking().FirstOrDefaultAsync(m => m.Id == id);
             if (user == null)
                 return NotFound();
 
@@ -185,7 +177,7 @@ namespace Ecommerce.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(int id)
         {
-            if (!await IsAdminAsync())
+            if (!await _currentUser.IsAdminAsync())
                 return RedirectToAction("Login", "Account");
 
             var user = await _context.Users.FindAsync(id);
@@ -205,11 +197,6 @@ namespace Ecommerce.Controllers
 
             TempData["Success"] = "User deleted successfully.";
             return RedirectToAction(nameof(Index));
-        }
-
-        private bool UserExists(int id)
-        {
-            return _context.Users.Any(e => e.Id == id);
         }
     }
 }

@@ -12,13 +12,13 @@ namespace Ecommerce.Models
         public int ? OrderId { get; set; }  // Which order this feedback is for
 
         [Required]
-        public string CustomerName { get; set; }
+        public string CustomerName { get; set; } = string.Empty;
 
         [Required, EmailAddress]
-        public string CustomerEmail { get; set; }
+        public string CustomerEmail { get; set; } = string.Empty;
 
         [Required, MaxLength(500)]
-        public string Message { get; set; }
+        public string Message { get; set; } = string.Empty;
 
         public int Rating { get; set; } = 5; // Optional star rating 1-5
 
@@ -26,6 +26,6 @@ namespace Ecommerce.Models
 
         // Navigation property
         [ValidateNever]
-        public Order Order { get; set; }
+        public Order? Order { get; set; }
     }
 }

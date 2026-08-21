@@ -36,6 +36,16 @@ namespace Ecommerce.Models
         // ✅ Estimated Delivery Date
         public DateTime EstimatedDeliveryDate { get; set; } = DateTime.Now.AddDays(5); // default 5 days
 
+        // Cash-on-Delivery is collected by the delivery man at drop-off, so
+        // "delivered" and "paid" are two separate events - the delivery man
+        // confirms payment once the order is already Delivered.
+        public string PaymentStatus { get; set; } = "Unpaid";
+        public DateTime? PaymentConfirmedAt { get; set; }
+
+        // Delivery assignment
+        public int? AssignedDeliveryManId { get; set; }
+        public virtual User? AssignedDeliveryMan { get; set; }
+
         // Navigation property
         public virtual List<OrderItem> OrderItems { get; set; } = new List<OrderItem>();
     }

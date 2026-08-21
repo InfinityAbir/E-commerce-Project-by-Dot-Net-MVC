@@ -1,4 +1,5 @@
 @model List<Ecommerce.Models.CartItem>
+@using Ecommerce.Helpers
 
 @{
     // Safely get products dictionary from ViewBag
@@ -64,11 +65,11 @@
                             <div class="mb-3">
                                 <label class="form-label">Delivery Location</label>
                                 <select name="deliveryLocation" class="form-select rounded-pill" id="deliveryLocation" required>
-                                    <option value="Inside Dhaka" @@(ViewBag.SelectedDeliveryLocation == "Inside Dhaka" ? "selected" : "")>
-                                        Inside Dhaka (+৳60)
+                                    <option value="Inside Dhaka" selected="@(ViewBag.SelectedDeliveryLocation == "Inside Dhaka" ? "selected" : null)">
+                                        Inside Dhaka (+৳@DeliveryPricing.InsideDhakaCharge.ToString("N0"))
                                     </option>
-                                    <option value="Outside Dhaka" @@(ViewBag.SelectedDeliveryLocation == "Outside Dhaka" ? "selected" : "")>
-                                        Outside Dhaka (+৳100)
+                                    <option value="Outside Dhaka" selected="@(ViewBag.SelectedDeliveryLocation == "Outside Dhaka" ? "selected" : null)">
+                                        Outside Dhaka (+৳@DeliveryPricing.OutsideDhakaCharge.ToString("N0"))
                                     </option>
                                 </select>
                             </div>
@@ -120,13 +121,13 @@
 
                         <div class="d-flex justify-content-between mb-2">
                             <span>Delivery Charge:</span>
-                            <span id="deliveryCharge">৳60</span>
+                            <span id="deliveryCharge">৳@DeliveryPricing.InsideDhakaCharge.ToString("N0")</span>
                         </div>
 
                         <hr />
                         <div class="d-flex justify-content-between fw-bold fs-5 text-success">
                             <span>Total:</span>
-                            <span id="grandTotal">৳@(Model.Sum(c => c.Price * c.Quantity) + 60)</span>
+                            <span id="grandTotal">৳@((Model.Sum(c => c.Price * c.Quantity) + DeliveryPricing.InsideDhakaCharge).ToString("N0"))</span>
                         </div>
                     </div>
                 </div>
@@ -155,9 +156,11 @@
         const deliveryChargeEl = document.getElementById("deliveryCharge");
         const grandTotalEl = document.getElementById("grandTotal");
         const subtotal = @Model.Sum(c => c.Price * c.Quantity);
+        const insideDhakaCharge = @DeliveryPricing.InsideDhakaCharge;
+        const outsideDhakaCharge = @DeliveryPricing.OutsideDhakaCharge;
 
         function updateTotal() {
-            let charge = deliveryDropdown.value === "Inside Dhaka" ? 60 : 100;
+            let charge = deliveryDropdown.value === "Inside Dhaka" ? insideDhakaCharge : outsideDhakaCharge;
             deliveryChargeEl.textContent = "৳" + charge;
             grandTotalEl.textContent = "৳" + (subtotal + charge).toLocaleString();
         }

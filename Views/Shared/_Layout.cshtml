@@ -118,6 +118,11 @@
                     </a>
                 </li>
                 <li class="nav-item">
+                    <a class="nav-link" href="@Url.Action("Index", "DeliveryMen")">
+                        <i class="bi bi-truck me-1"></i> Delivery Men
+                    </a>
+                </li>
+                <li class="nav-item">
                     <a class="nav-link" href="@Url.Action("Feedbacks", "Admin")">
                         <i class="bi bi-chat-dots-fill me-1"></i> Customer Feedback
                     </a>
@@ -163,6 +168,15 @@
                 <li class="nav-item">
                     <a class="nav-link" href="/Account/Profile">
                         <i class="bi bi-person me-1"></i> My Profile
+                    </a>
+                </li>
+            }
+
+            @if (userRole == "DeliveryMan")
+            {
+                <li class="nav-item mt-3">
+                    <a class="nav-link" href="@Url.Action("Dashboard", "Delivery")">
+                        <i class="bi bi-truck me-1"></i> My Deliveries
                     </a>
                 </li>
             }

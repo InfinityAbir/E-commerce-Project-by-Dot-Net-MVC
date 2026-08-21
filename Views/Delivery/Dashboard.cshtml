@@ -1,0 +1,130 @@
+@model IEnumerable<Ecommerce.Models.Order>
+
+@{
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    ViewData["Title"] = "My Deliveries";
+}
+
+<div class="container my-5">
+    <h2 class="mb-4 text-primary fw-bold"><i class="bi bi-truck me-2"></i>My Deliveries</h2>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show text-center" role="alert">
+            @TempData["Success"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    @if (!Model.Any())
+    {
+        <div class="alert alert-info text-center">
+            No orders assigned to you right now.
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive shadow-sm rounded">
+            <table class="table table-hover align-middle mb-0 bg-white">
+                <thead class="table-dark">
+                    <tr>
+                        <th>Order ID</th>
+                        <th>Customer</th>
+                        <th>Address</th>
+                        <th>Phone</th>
+                        <th>Total</th>
+                        <th>Status</th>
+                        <th>Payment</th>
+                        <th class="text-center">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var order in Model)
+                    {
+                        <tr>
+                            <td>@order.OrderId</td>
+                            <td>@order.CustomerName</td>
+                            <td>@order.CustomerAddress</td>
+                            <td>@order.CustomerPhone</td>
+                            <td class="fw-bold text-success">৳@order.TotalAmount.ToString("N0")</td>
+                            <td>
+                                @switch (order.Status)
+                                {
+                                    case "Pending":
+                                        <span class="badge bg-warning text-dark">@order.Status</span>
+                                        break;
+                                    case "Processing":
+                                        <span class="badge bg-info text-dark">@order.Status</span>
+                                        break;
+                                    case "Shipped":
+                                        <span class="badge bg-primary text-white">@order.Status</span>
+                                        break;
+                                    case "OutForDelivery":
+                                        <span class="badge bg-secondary text-white">@order.Status</span>
+                                        break;
+                                    case "Delivered":
+                                        <span class="badge bg-success">@order.Status</span>
+                                        break;
+                                    default:
+                                        <span class="badge bg-secondary">@order.Status</span>
+                                        break;
+                                }
+                            </td>
+                            <td>
+                                @if (order.PaymentStatus == "Paid")
+                                {
+                                    <span class="badge bg-success">Paid</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-warning text-dark">Unpaid</span>
+                                }
+                            </td>
+                            <td class="text-center">
+                                @if (order.Status == "Shipped" || order.Status == "OutForDelivery")
+                                {
+                                    <form asp-action="MarkDelivered" asp-route-id="@order.OrderId" method="post" class="d-inline">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn btn-sm btn-outline-success" onclick="return confirm('Mark this order as delivered?');">
+                                            <i class="bi bi-check2-circle"></i> Mark Delivered
+                                        </button>
+                                    </form>
+                                }
+                                else if (order.Status == "Delivered" && order.PaymentStatus != "Paid")
+                                {
+                                    <form asp-action="ConfirmPayment" asp-route-id="@order.OrderId" method="post" class="d-inline">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn btn-sm btn-outline-primary" onclick="return confirm('Confirm cash payment received for this order?');">
+                                            <i class="bi bi-cash-coin"></i> Confirm Payment Received
+                                        </button>
+                                    </form>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">-</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+<style>
+    .table th, .table td { vertical-align: middle; }
+    .badge { font-size: 0.85rem; padding: 5px 10px; }
+</style>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        setTimeout(function () {
+            document.querySelectorAll('.alert').forEach(alert => {
+                alert.style.transition = "opacity 0.5s";
+                alert.style.opacity = 0;
+                setTimeout(() => alert.remove(), 500);
+            });
+        }, 5000);
+    });
+</script>

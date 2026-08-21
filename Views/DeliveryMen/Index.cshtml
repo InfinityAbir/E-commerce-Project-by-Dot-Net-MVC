@@ -1,0 +1,58 @@
+@{
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+@model IEnumerable<Ecommerce.Models.User>
+
+@{
+    ViewData["Title"] = "Delivery Men";
+}
+
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="text-primary"><i class="bi bi-truck me-2"></i>Delivery Men</h2>
+        <a asp-action="Create" class="btn btn-success">
+            <i class="bi bi-plus-circle"></i> Add Delivery Man
+        </a>
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            @TempData["Success"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    @if (!Model.Any())
+    {
+        <div class="alert alert-info">
+            No delivery men added yet. New orders won't auto-assign until at least one exists.
+        </div>
+    }
+    else
+    {
+        <div class="row g-4">
+            @foreach (var deliveryMan in Model)
+            {
+                <div class="col-md-4">
+                    <div class="card shadow-sm h-100">
+                        <div class="card-body">
+                            <h5 class="card-title"><i class="bi bi-person-badge me-1"></i> @deliveryMan.Name</h5>
+                            <p class="card-text mb-1"><strong>Email:</strong> @deliveryMan.Email</p>
+                            <p class="card-text mb-1"><strong>Phone:</strong> @deliveryMan.Phone</p>
+                            <p class="card-text mb-1"><strong>Address:</strong> @deliveryMan.Address</p>
+                        </div>
+                        <div class="card-footer d-flex justify-content-between">
+                            <a asp-action="Edit" asp-route-id="@deliveryMan.Id" class="btn btn-primary btn-sm">
+                                <i class="bi bi-pencil-square"></i> Edit
+                            </a>
+                            <a asp-action="Delete" asp-route-id="@deliveryMan.Id" class="btn btn-danger btn-sm">
+                                <i class="bi bi-trash"></i> Delete
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>

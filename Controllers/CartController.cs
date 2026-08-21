@@ -1,8 +1,10 @@
 ﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using Ecommerce.Models;
 using Ecommerce.Helpers; // For session extension
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 
 namespace Ecommerce.Controllers
 {
@@ -17,15 +19,16 @@ namespace Ecommerce.Controllers
         }
 
         // Show Cart
-        public IActionResult Index()
+        public async Task<IActionResult> Index()
         {
             var cart = HttpContext.Session.GetObjectFromJson<List<CartItem>>(CartSessionKey) ?? new List<CartItem>();
 
             // Load products for price & discount info
             var productIds = cart.Select(c => c.ProductId).ToList();
-            var products = _context.Products
+            var products = await _context.Products
+                .AsNoTracking()
                 .Where(p => productIds.Contains(p.Id))
-                .ToDictionary(p => p.Id);
+                .ToDictionaryAsync(p => p.Id);
 
             ViewBag.Products = products;
 
@@ -35,9 +38,9 @@ namespace Ecommerce.Controllers
         // Add product to cart (POST)
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult AddToCart(int id, int quantity = 1)
+        public async Task<IActionResult> AddToCart(int id, int quantity = 1)
         {
-            var product = _context.Products.FirstOrDefault(p => p.Id == id);
+            var product = await _context.Products.FirstOrDefaultAsync(p => p.Id == id);
             if (product == null) return NotFound();
 
             var cart = HttpContext.Session.GetObjectFromJson<List<CartItem>>(CartSessionKey) ?? new List<CartItem>();

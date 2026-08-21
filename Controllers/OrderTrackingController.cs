@@ -1,4 +1,5 @@
-﻿using Ecommerce.Models;
+using Ecommerce.Models;
+using Ecommerce.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -7,23 +8,19 @@ namespace Ecommerce.Controllers
     public class OrderTrackingController : Controller
     {
         private readonly EcommerceDbContext _context;
-        public OrderTrackingController(EcommerceDbContext context)
+        private readonly ICurrentUserService _currentUser;
+
+        public OrderTrackingController(EcommerceDbContext context, ICurrentUserService currentUser)
         {
             _context = context;
-        }
-
-        // Helper method to check if user is logged in
-        private bool IsUserLoggedIn()
-        {
-            return !string.IsNullOrEmpty(HttpContext.Session.GetString("UserEmail")) ||
-                   !string.IsNullOrEmpty(HttpContext.Session.GetString("CustomerEmail"));
+            _currentUser = currentUser;
         }
 
         // Show search form
         [HttpGet]
         public IActionResult Track()
         {
-            if (!IsUserLoggedIn())
+            if (!_currentUser.IsLoggedIn())
                 return RedirectToAction("Login", "Account");
 
             return View();
@@ -31,9 +28,10 @@ namespace Ecommerce.Controllers
 
         // Handle search
         [HttpPost]
-        public IActionResult Track(string trackingNumber)
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Track(string trackingNumber)
         {
-            if (!IsUserLoggedIn())
+            if (!_currentUser.IsLoggedIn())
                 return RedirectToAction("Login", "Account");
 
             if (string.IsNullOrEmpty(trackingNumber))
@@ -42,12 +40,23 @@ namespace Ecommerce.Controllers
                 return View();
             }
 
-            var order = _context.Orders
+            var order = await _context.Orders
+                                .AsNoTracking()
                                 .Include(o => o.OrderItems)
                                     .ThenInclude(oi => oi.Product) // ✅ Load Product for each item
-                                .FirstOrDefault(o => o.TrackingNumber == trackingNumber);
+                                .FirstOrDefaultAsync(o => o.TrackingNumber == trackingNumber);
 
             if (order == null)
+            {
+                ViewBag.Message = "No order found with this tracking number.";
+                return View();
+            }
+
+            var sessionEmail = HttpContext.Session.GetString("UserEmail")
+                                ?? HttpContext.Session.GetString("CustomerEmail");
+            bool owns = sessionEmail != null && order.CustomerEmail == sessionEmail;
+
+            if (!owns && !await _currentUser.IsAdminAsync())
             {
                 ViewBag.Message = "No order found with this tracking number.";
                 return View();

@@ -58,6 +58,25 @@
                                 new { @class = "form-select" })
             </div>
 
+            <!-- Delivery Assignment -->
+            <h5 class="mb-3 text-secondary">Assign Delivery Man</h5>
+            <div class="mb-4">
+                @Html.DropDownListFor(model => model.AssignedDeliveryManId,
+                new SelectList(ViewBag.DeliveryMen, "Id", "Name", Model.AssignedDeliveryManId),
+                "-- Unassigned (auto-assigned on next order) --",
+                new { @class = "form-select" })
+                <div class="form-text">New orders are auto-assigned to the least-busy delivery man. Use this only to override for a specific order.</div>
+            </div>
+
+            <!-- Payment Status -->
+            <h5 class="mb-3 text-secondary">Payment Status</h5>
+            <div class="mb-4">
+                @Html.DropDownListFor(model => model.PaymentStatus,
+                new SelectList(new List<string> { "Unpaid", "Paid" }, Model.PaymentStatus),
+                                new { @class = "form-select" })
+                <div class="form-text">Normally set automatically when the delivery man confirms cash collected - override only for corrections.</div>
+            </div>
+
             <!-- Actions -->
             <div class="d-flex justify-content-between flex-wrap gap-2">
                 <button type="submit" class="btn btn-primary shadow-sm">

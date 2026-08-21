@@ -1,26 +1,29 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Ecommerce.Models;
+using Ecommerce.Services;
 
 namespace Ecommerce.Controllers
 {
     public class CategoriesController : Controller
     {
         private readonly EcommerceDbContext _context;
+        private readonly ICurrentUserService _currentUser;
 
-        public CategoriesController(EcommerceDbContext context)
+        public CategoriesController(EcommerceDbContext context, ICurrentUserService currentUser)
         {
             _context = context;
+            _currentUser = currentUser;
         }
 
         // GET: Categories
         public async Task<IActionResult> Index()
         {
-            return View(await _context.Categories.ToListAsync());
+            return View(await _context.Categories.AsNoTracking().ToListAsync());
         }
 
         // GET: Categories/Details/5
@@ -30,6 +33,7 @@ namespace Ecommerce.Controllers
                 return NotFound();
 
             var category = await _context.Categories
+                .AsNoTracking()
                 .FirstOrDefaultAsync(m => m.Id == id);
 
             if (category == null)
@@ -39,8 +43,11 @@ namespace Ecommerce.Controllers
         }
 
         // GET: Categories/Create
-        public IActionResult Create()
+        public async Task<IActionResult> Create()
         {
+            if (!await _currentUser.IsAdminAsync())
+                return RedirectToAction("Login", "Account");
+
             return View();
         }
 
@@ -49,19 +56,11 @@ namespace Ecommerce.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create([Bind("Id,Name")] Category category)
         {
-            if (!ModelState.IsValid)
-            {
-                // Log validation errors for debugging (optional)
-                foreach (var modelState in ModelState)
-                {
-                    foreach (var error in modelState.Value.Errors)
-                    {
-                        Console.WriteLine($"Validation error in {modelState.Key}: {error.ErrorMessage}");
-                    }
-                }
+            if (!await _currentUser.IsAdminAsync())
+                return RedirectToAction("Login", "Account");
 
+            if (!ModelState.IsValid)
                 return View(category);
-            }
 
             _context.Add(category);
             await _context.SaveChangesAsync();
@@ -71,6 +70,9 @@ namespace Ecommerce.Controllers
         // GET: Categories/Edit/5
         public async Task<IActionResult> Edit(int? id)
         {
+            if (!await _currentUser.IsAdminAsync())
+                return RedirectToAction("Login", "Account");
+
             if (id == null)
                 return NotFound();
 
@@ -86,6 +88,9 @@ namespace Ecommerce.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(int id, [Bind("Id,Name")] Category category)
         {
+            if (!await _currentUser.IsAdminAsync())
+                return RedirectToAction("Login", "Account");
+
             if (id != category.Id)
                 return NotFound();
 
@@ -111,10 +116,14 @@ namespace Ecommerce.Controllers
         // GET: Categories/Delete/5
         public async Task<IActionResult> Delete(int? id)
         {
+            if (!await _currentUser.IsAdminAsync())
+                return RedirectToAction("Login", "Account");
+
             if (id == null)
                 return NotFound();
 
             var category = await _context.Categories
+                .AsNoTracking()
                 .FirstOrDefaultAsync(m => m.Id == id);
 
             if (category == null)
@@ -128,13 +137,13 @@ namespace Ecommerce.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(int id)
         {
+            if (!await _currentUser.IsAdminAsync())
+                return RedirectToAction("Login", "Account");
+
             var category = await _context.Categories.FindAsync(id);
 
             if (category != null)
             {
-                // Optional: Check if any products are assigned before deleting
-                // if (category.Products.Any()) return BadRequest("Category has products.");
-
                 _context.Categories.Remove(category);
                 await _context.SaveChangesAsync();
             }

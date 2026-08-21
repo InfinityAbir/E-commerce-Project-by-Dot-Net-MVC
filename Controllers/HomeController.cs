@@ -18,16 +18,15 @@ namespace Ecommerce.Controllers
         }
 
         // GET: Home/Index
-        public async Task<IActionResult> Index()
+        public IActionResult Index()
         {
-            // Fetch all products to display on home page
-            var products = await _context.Products.ToListAsync();
-
-            // Load cart count from session (if exists)
+            // The home view is a static marketing page - it never renders
+            // Model, so the previous "fetch every product" query here was
+            // dead weight on every homepage load.
             var cart = HttpContext.Session.GetObjectFromJson<List<CartItem>>("CartSession") ?? new List<CartItem>();
             ViewBag.CartCount = cart.Sum(c => c.Quantity);
 
-            return View(products); // You can reuse Products/Index view here
+            return View();
         }
 
         // GET: Privacy (optional)
