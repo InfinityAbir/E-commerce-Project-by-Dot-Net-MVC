@@ -1,6 +1,7 @@
 ﻿using Ecommerce;
 using Ecommerce.Models;
 using Ecommerce.Services;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 
@@ -13,6 +14,12 @@ builder.Services.AddControllersWithViews();
 builder.Services.AddDbContext<EcommerceDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("EcommerceDbContext")));
 
+// Persist data-protection keys to disk so app-pool recycles (common on
+// shared/free hosting) don't invalidate every login session and
+// antiforgery token in the app.
+builder.Services.AddDataProtection()
+    .PersistKeysToFileSystem(new DirectoryInfo(Path.Combine(builder.Environment.ContentRootPath, "App_Data", "keys")));
+
 // Session support
 builder.Services.AddDistributedMemoryCache();
 builder.Services.AddSession(options =>
@@ -20,8 +27,13 @@ builder.Services.AddSession(options =>
     options.IdleTimeout = TimeSpan.FromMinutes(30);
     options.Cookie.HttpOnly = true;
     options.Cookie.IsEssential = true;
-    options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
-    options.Cookie.SameSite = SameSiteMode.Strict;
+    // SameAsRequest (the default) rather than Always: this app is not
+    // guaranteed to be served over HTTPS on every host it's deployed to
+    // (e.g. MonsterASP free tier without a cert configured yet) - forcing
+    // Always would silently drop the session cookie entirely over plain
+    // HTTP, breaking login and CSRF rather than improving security.
+    options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+    options.Cookie.SameSite = SameSiteMode.Lax;
 });
 
 // Current-user/role lookups, shared by every controller (replaces the
