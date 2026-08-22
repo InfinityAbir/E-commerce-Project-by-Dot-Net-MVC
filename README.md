@@ -4,6 +4,8 @@ An ASP.NET MVC-based e-commerce web application for managing a variety store.
 The system supports customer shopping features, profile management, and admin controls for product and order management.
 
 ---
+[![Live Demo](https://img.shields.io/badge/Live_Demo-Visit_Site-2ea44f?style=for-the-badge&logo=googlechrome&logoColor=white)](http://maamamatavarietystore.runasp.net/)
+---
 
 ## ✨ Features
 
