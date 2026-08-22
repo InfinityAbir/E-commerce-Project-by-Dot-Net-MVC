@@ -48,7 +48,7 @@ namespace Ecommerce.Controllers
             if (imageFile.Length > MaxImageSizeBytes)
                 return (null, "Image files must be 5 MB or smaller.");
 
-            var folderPath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot/images/products");
+            var folderPath = Path.Combine(Directory.GetCurrentDirectory(), "App_Data", "images", "products");
             Directory.CreateDirectory(folderPath);
             var fileName = Guid.NewGuid().ToString() + extension;
             var filePath = Path.Combine(folderPath, fileName);
@@ -61,7 +61,14 @@ namespace Ecommerce.Controllers
         {
             if (!string.IsNullOrEmpty(imagePath))
             {
-                var fullPath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", imagePath.TrimStart('/'));
+                // imagePath is "/images/products/{file}" - strip that prefix, not "wwwroot",
+                // since these files now live under App_Data, not wwwroot.
+                var relative = imagePath.TrimStart('/');
+                const string prefix = "images/products/";
+                if (relative.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+                    relative = relative.Substring(prefix.Length);
+
+                var fullPath = Path.Combine(Directory.GetCurrentDirectory(), "App_Data", "images", "products", relative);
                 if (System.IO.File.Exists(fullPath))
                 {
                     System.IO.File.Delete(fullPath);

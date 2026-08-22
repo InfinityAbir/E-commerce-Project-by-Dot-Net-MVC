@@ -3,6 +3,7 @@ using Ecommerce.Models;
 using Ecommerce.Services;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.FileProviders;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -69,6 +70,18 @@ if (!app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 app.UseStaticFiles();
+
+// Admin-uploaded product images live in App_Data, not wwwroot - wwwroot
+// gets wiped/overwritten by every FTP deploy (it mirrors the build output),
+// but App_Data is a sibling directory the deploy never touches. Serve it
+// under the same /images/products URL so stored ImagePath values don't change.
+var productImagesPath = Path.Combine(builder.Environment.ContentRootPath, "App_Data", "images", "products");
+Directory.CreateDirectory(productImagesPath);
+app.UseStaticFiles(new StaticFileOptions
+{
+    FileProvider = new PhysicalFileProvider(productImagesPath),
+    RequestPath = "/images/products"
+});
 
 app.UseRouting();
 app.UseSession();
