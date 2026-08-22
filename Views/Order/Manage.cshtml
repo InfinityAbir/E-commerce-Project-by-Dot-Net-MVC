@@ -60,30 +60,15 @@
                             <td class="fw-bold text-dark">৳@order.DeliveryCharge.ToString("N0")</td>
                             <td class="fw-bold text-success">৳@order.TotalAmount.ToString("N0")</td>
                             <td>
-                                @switch (order.Status)
-                                {
-                                    case "Pending":
-                                        <span class="badge bg-warning text-dark">@order.Status</span>
-                                        break;
-                                    case "Processing":
-                                        <span class="badge bg-info text-dark">@order.Status</span>
-                                        break;
-                                    case "Shipped":
-                                        <span class="badge bg-primary text-white">@order.Status</span>
-                                        break;
-                                    case "OutForDelivery":
-                                        <span class="badge bg-secondary text-white">@order.Status</span>
-                                        break;
-                                    case "Delivered":
-                                        <span class="badge bg-success">@order.Status</span>
-                                        break;
-                                    case "Cancelled":
-                                        <span class="badge bg-danger">@order.Status</span>
-                                        break;
-                                    default:
-                                        <span class="badge bg-secondary">@order.Status</span>
-                                        break;
-                                }
+                                <form asp-action="UpdateStatus" asp-route-id="@order.OrderId" asp-route-page="@(ViewBag.CurrentPage ?? 1)" method="post" class="d-inline">
+                                    @Html.AntiForgeryToken()
+                                    <select name="status" class="form-select form-select-sm status-select status-@order.Status.ToLower()" onchange="this.form.submit()" title="Change order status">
+                                        @foreach (var s in new[] { "Pending", "Processing", "Shipped", "OutForDelivery", "Delivered", "Cancelled" })
+                                        {
+                                            <option value="@s" selected="@(s == order.Status)">@s</option>
+                                        }
+                                    </select>
+                                </form>
                             </td>
                             <td>
                                 @if (order.AssignedDeliveryMan != null)
@@ -107,20 +92,22 @@
                             </td>
                             <td>@order.OrderDate.ToString("dd/MM/yyyy HH:mm")</td>
                             <td class="text-center">
-                                <a asp-action="Edit" asp-route-id="@order.OrderId" class="btn btn-sm btn-outline-primary me-1">
-                                    <i class="bi bi-pencil-square"></i> Edit
-                                </a>
+                                <div class="d-flex flex-nowrap justify-content-center gap-2 action-buttons">
+                                    <a asp-action="Edit" asp-route-id="@order.OrderId" class="btn btn-sm btn-outline-primary">
+                                        <i class="bi bi-pencil-square"></i> Edit
+                                    </a>
 
-                                <form asp-action="Delete" asp-route-id="@order.OrderId" method="post" class="d-inline">
-                                    @Html.AntiForgeryToken()
-                                    <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Are you sure you want to delete this order?');">
-                                        <i class="bi bi-trash"></i> Delete
-                                    </button>
-                                </form>
+                                    <form asp-action="Delete" asp-route-id="@order.OrderId" method="post" class="d-inline">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Are you sure you want to delete this order?');">
+                                            <i class="bi bi-trash"></i> Delete
+                                        </button>
+                                    </form>
 
-                                <a asp-action="Print" asp-route-id="@order.OrderId" target="_blank" class="btn btn-sm btn-outline-secondary ms-1">
-                                    <i class="bi bi-printer"></i> Print
-                                </a>
+                                    <a asp-action="Print" asp-route-id="@order.OrderId" target="_blank" class="btn btn-sm btn-outline-secondary">
+                                        <i class="bi bi-printer"></i> Print
+                                    </a>
+                                </div>
                             </td>
                         </tr>
                     }
@@ -158,13 +145,30 @@
 
     .btn {
         font-weight: 500;
-        min-width: 80px;
+    }
+
+    .action-buttons .btn {
+        white-space: nowrap;
     }
 
     .table-hover tbody tr:hover {
         background-color: #f8f9fa;
         transition: background-color 0.2s;
     }
+
+    .status-select {
+        min-width: 140px;
+        font-weight: 600;
+        border-width: 2px;
+        cursor: pointer;
+    }
+
+    .status-select.status-pending { color: #664d03; background-color: #fff3cd; border-color: #ffda6a; }
+    .status-select.status-processing { color: #055160; background-color: #cff4fc; border-color: #6edff6; }
+    .status-select.status-shipped { color: #fff; background-color: #0d6efd; border-color: #0d6efd; }
+    .status-select.status-outfordelivery { color: #fff; background-color: #6c757d; border-color: #6c757d; }
+    .status-select.status-delivered { color: #fff; background-color: #198754; border-color: #198754; }
+    .status-select.status-cancelled { color: #fff; background-color: #dc3545; border-color: #dc3545; }
 </style>
 
 <script>

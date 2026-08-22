@@ -396,6 +396,27 @@ namespace Ecommerce.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
+        public async Task<IActionResult> UpdateStatus(int id, string status, int page = 1)
+        {
+            if (!await _currentUser.IsAdminAsync())
+                return RedirectToAction("Login", "Account");
+
+            var validStatuses = new[] { "Pending", "Processing", "Shipped", "OutForDelivery", "Delivered", "Cancelled" };
+            if (!validStatuses.Contains(status))
+                return BadRequest();
+
+            var order = await _context.Orders.FindAsync(id);
+            if (order == null) return NotFound();
+
+            order.Status = status;
+            await _context.SaveChangesAsync();
+
+            TempData["Success"] = $"✅ Order #{id} status updated to {status}.";
+            return RedirectToAction("Manage", new { page });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> Delete(int id)
         {
             if (!await _currentUser.IsAdminAsync())
