@@ -138,17 +138,14 @@ namespace Ecommerce.Controllers
             if (cart == null || !cart.Any())
                 return RedirectToAction("Index", "Products");
 
-            // ✅ Validate delivery location against address
-            bool isInsideDhaka = address.Contains("Dhaka", StringComparison.OrdinalIgnoreCase);
-
-            if ((deliveryLocation == DeliveryPricing.InsideDhaka && !isInsideDhaka) ||
-                (deliveryLocation == DeliveryPricing.OutsideDhaka && isInsideDhaka))
+            // Trust the customer's own delivery-zone selection rather than
+            // guessing from the address text: a substring check for
+            // "Dhaka" false-negatives on well-known Dhaka localities
+            // (Uttara, Mirpur, Gulshan, etc.) whenever the customer didn't
+            // also type the word "Dhaka" itself, blocking valid orders.
+            if (deliveryLocation != DeliveryPricing.InsideDhaka && deliveryLocation != DeliveryPricing.OutsideDhaka)
             {
-                ViewBag.ErrorMessage = deliveryLocation == DeliveryPricing.InsideDhaka
-                    ? "❌ Your address is outside Dhaka. Please select the correct delivery location."
-                    : "❌ Your address is inside Dhaka. Please select the correct delivery location.";
-
-                // ✅ Keep previously entered values
+                ViewBag.ErrorMessage = "❌ Please select a delivery location.";
                 ViewBag.CustomerName = name;
                 ViewBag.CustomerEmail = email;
                 ViewBag.CustomerPhone = phone;
