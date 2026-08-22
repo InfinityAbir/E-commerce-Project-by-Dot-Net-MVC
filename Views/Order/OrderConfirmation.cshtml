@@ -232,11 +232,36 @@
     const copyBtn = document.getElementById("copyBtn");
     const tooltip = document.getElementById("copyTooltip");
 
+    function showCopiedTooltip() {
+        tooltip.style.display = "block";
+        setTimeout(() => { tooltip.style.display = "none"; }, 1500);
+    }
+
     copyBtn.addEventListener("click", function () {
         const tracking = document.getElementById("trackingNumber").innerText;
-        navigator.clipboard.writeText(tracking).then(() => {
-            tooltip.style.display = "block";
-            setTimeout(() => { tooltip.style.display = "none"; }, 1500);
-        }).catch(err => console.error("Failed to copy: ", err));
+
+        // navigator.clipboard requires a secure context (HTTPS/localhost) -
+        // this site doesn't have HTTPS configured, so fall back to the
+        // legacy execCommand approach, which works over plain HTTP too.
+        if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(tracking).then(showCopiedTooltip)
+                .catch(err => console.error("Failed to copy: ", err));
+            return;
+        }
+
+        const textArea = document.createElement("textarea");
+        textArea.value = tracking;
+        textArea.style.position = "fixed";
+        textArea.style.opacity = "0";
+        document.body.appendChild(textArea);
+        textArea.focus();
+        textArea.select();
+        try {
+            document.execCommand("copy");
+            showCopiedTooltip();
+        } catch (err) {
+            console.error("Failed to copy: ", err);
+        }
+        document.body.removeChild(textArea);
     });
 </script>
